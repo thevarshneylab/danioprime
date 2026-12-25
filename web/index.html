@@ -331,7 +331,7 @@ header.topbar {
    ========================================================================= */
 main.workbench {
   display: grid;
-  grid-template-columns: 222px minmax(380px, 450px) minmax(0, 1fr);
+  grid-template-columns: 206px minmax(520px, 1.35fr) minmax(360px, 1fr);
   align-items: start;
   min-height: calc(100vh - 64px);
 }
@@ -668,17 +668,17 @@ details.adv[open] summary { margin-bottom: 11px; padding-bottom: 9px; border-bot
    Zone 3: Results Canvas
    ========================================================================= */
 #results {
-  padding: 22px 28px 64px;
+  padding: 20px 20px 64px;
   min-width: 0;
 }
-.empty { max-width: 860px; }
+.empty { max-width: 780px; }
 .hero-intro {
   position: relative;
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 26px 28px 24px;
+  padding: 22px 22px 20px;
   box-shadow: var(--shadow-md);
 }
 .hero-intro::before {
@@ -689,19 +689,19 @@ details.adv[open] summary { margin-bottom: 11px; padding-bottom: 9px; border-bot
   background: linear-gradient(90deg, var(--blue) 0%, var(--blue) 58%, var(--red) 100%);
 }
 .hero-intro h2 {
-  font-size: 25px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.025em;
-  line-height: 1.2;
-  margin: 2px 0 10px;
+  line-height: 1.22;
+  margin: 2px 0 9px;
   color: var(--ink);
 }
-.hero-intro p { margin: 0 0 16px; color: var(--ink-soft); font-size: 15px; line-height: 1.65; }
+.hero-intro p { margin: 0 0 14px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.6; }
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin: 18px 0 20px;
+  gap: 11px;
+  margin: 16px 0 18px;
 }
 @media (max-width: 640px) {
   .feature-grid { grid-template-columns: 1fr; }
@@ -711,7 +711,7 @@ details.adv[open] summary { margin-bottom: 11px; padding-bottom: 9px; border-bot
   border: 1px solid var(--line);
   border-left: 3.5px solid var(--blue);
   border-radius: 10px;
-  padding: 14px 16px;
+  padding: 12px 13px;
 }
 .feature-card.red-accent { border-left-color: var(--red); }
 .feature-card strong {
@@ -813,7 +813,7 @@ details.adv[open] summary { margin-bottom: 11px; padding-bottom: 9px; border-bot
   gap: 14px;
   margin-bottom: 16px;
 }
-@media (min-width: 1220px) {
+@media (min-width: 1600px) {
   .vizgrid.two { grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); }
 }
 .vizbox {
@@ -1071,7 +1071,7 @@ footer p { margin: 0; max-width: 92ch; }
 /* =========================================================================
    Responsive Breakpoints (Tablet & Mobile 375px — Zero Horizontal Overflow)
    ========================================================================= */
-@media (max-width: 1080px) {
+@media (max-width: 1120px) {
   main.workbench { grid-template-columns: minmax(0, 1fr); }
   aside#rail {
     position: static;
