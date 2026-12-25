@@ -221,6 +221,9 @@ class TestIndexHtml:
     def test_page_carries_the_validation_caveat(self, html):
         assert "Not validated against bench outcomes" in html
 
+    def test_no_github_references_in_web_ui(self, html):
+        assert "github" not in html.lower(), "web UI should not contain GitHub references"
+
     def test_no_external_script_beyond_pyodide(self, html):
         srcs = re.findall(r'<script[^>]*\ssrc="([^"]+)"', html)
         remote = [s for s in srcs if not s.startswith("./")]
