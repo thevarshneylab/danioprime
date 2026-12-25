@@ -191,8 +191,6 @@ danioprime migrate --primers lab_primers.tsv --template myo7aa_tu.fa \
     --secondary-strain myo7aa_ab.fa --redesign-failed
 ```
 
-> **Warning on `GRCz12ab`:** `GCA_049306925.1` had chr4 and chr19 swapped and was superseded by `GRCz13ab` (`GCF_052040795.2`). `danioprime` flags `GRCz12ab` explicitly in both CLI and browser interfaces.
-
 ---
 
 ## Worked examples

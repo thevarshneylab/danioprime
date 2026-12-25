@@ -88,8 +88,7 @@ Every published set above is on danRer11 (GRCz11). If you are working in GRCz12t
 GRCz11 (May 2017, ~1.37 Gb) was the reference for many years. It has now been superseded by telomere-to-telomere *de novo* assemblies:
 
 - **`GRCz12tu`** (`GCF_049306965.2` / `GCA_049306965.1`, ~1.45 Gb): current ZFIN / NHGRI telomere-to-telomere **Tübingen (TU)** reference.
-- **`GRCz13ab`** (`GCF_052040795.2` / `GCA_052040795.2`): telomere-to-telomere **AB** strain reference, superseding `GRCz12ab`.
-- **`GRCz12ab`** (`GCA_049306925.1`, **DEPRECATED**): had **chr4 and chr19 swapped** and was withdrawn/replaced by `GRCz13ab`. `danioprime` explicitly warns whenever `GRCz12ab` is referenced.
+- **`GRCz13ab`** (`GCF_052040795.2` / `GCA_052040795.2`): telomere-to-telomere **AB** strain reference.
 
 ### What this means for you
 

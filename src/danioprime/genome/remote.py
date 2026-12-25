@@ -100,7 +100,7 @@ ZEBRAFISH_ASSEMBLIES: dict[str, AssemblyInfo] = {
         genbank="GCA_052040795.2",
         ucsc_genome="GCF_052040795.2",
         ucsc_hub="https://hgdownload.soe.ucsc.edu/hubs/GCF/052/040/795/GCF_052040795.2/hub.txt",
-        status="Current NHGRI AB-strain reference (Aug 2026; supersedes GRCz12ab)",
+        status="Current NHGRI AB-strain telomere-to-telomere reference",
     ),
     "danRer11": AssemblyInfo(
         name="danRer11",
@@ -110,16 +110,6 @@ ZEBRAFISH_ASSEMBLIES: dict[str, AssemblyInfo] = {
         ucsc_genome="danRer11",
         ucsc_hub="",
         status="Legacy reference (GRCz11; matches published NHGRI-1 danRer11 VCF)",
-    ),
-    "GRCz12ab": AssemblyInfo(
-        name="GRCz12ab",
-        strain="AB (superseded)",
-        refseq="GCF_052040795.1",
-        genbank="GCA_052040795.1",
-        ucsc_genome="GCF_052040795.1",
-        ucsc_hub="https://hgdownload.soe.ucsc.edu/hubs/GCF/052/040/795/GCF_052040795.1/hub.txt",
-        status="DEPRECATED — chr4 and chr19 were swapped with GRCz12tu; use GRCz13ab",
-        warning=assembly_warning("GRCz12ab") or "",
     ),
 }
 
@@ -233,7 +223,7 @@ class Locus:
     intron_sizes: tuple[tuple[int, int], ...] = ()
     #: Genomic exon intervals ``(start_1based, end_1based)`` when known.
     exons: tuple[tuple[int, int], ...] = ()
-    #: Advisory warnings (e.g. GRCz12ab chr4/chr19 swap).
+    #: Advisory warnings attached during remote fetch.
     warnings: tuple[str, ...] = ()
 
     @property

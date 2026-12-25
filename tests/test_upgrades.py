@@ -24,7 +24,6 @@ from danioprime.design.candidate import TemplateContext, enumerate_candidates
 from danioprime.design.pipeline import DesignRequest, run_design
 from danioprime.design.regions import Interval, IntervalSet
 from danioprime.genome.remote import (
-    FetchPlan,
     UcscApi,
     fetch_locus,
     fetch_transcript,
@@ -277,30 +276,22 @@ class TestSpatialCandidateCoverage:
 
 
 # --------------------------------------------------------------------------
-# 5. Native GRCz12tu / GRCz13ab + GRCz12ab swap warning + transcript junctions
+# 5. Native GRCz12tu / GRCz13ab + transcript junctions
 # --------------------------------------------------------------------------
 class TestNewAssembliesAndJunctions:
-    def test_assembly_catalog_and_grcz12ab_swap_warning(self):
+    def test_assembly_catalog_grcz12tu_and_grcz13ab(self):
         tu = resolve_assembly("GRCz12tu")
         ab = resolve_assembly("GRCz13ab")
+        legacy = resolve_assembly("danRer11")
         assert tu is not None and tu.refseq == "GCF_049306965.2"
         assert ab is not None and ab.refseq == "GCF_052040795.2"
+        assert legacy is not None and legacy.refseq == "GCF_000002035.6"
         assert "hub.txt" in tu.ucsc_hub and "hub.txt" in ab.ucsc_hub
+        from danioprime.genome.remote import ZEBRAFISH_ASSEMBLIES
 
-        w = assembly_warning("GRCz12ab")
-        assert w and "4" in w and "19" in w and "swapped" in w.lower() and "GRCz13ab" in w
-
-        plan = FetchPlan()
-        locus = fetch_locus(
-            "chr4:1000-2000",
-            source="ucsc",
-            genome="GRCz12ab",
-            chrom="chr4",
-            start=1000,
-            end=2000,
-            plan=plan,
-        )
-        assert any("4" in msg and "19" in msg and "GRCz13ab" in msg for msg in locus.warnings)
+        assert set(ZEBRAFISH_ASSEMBLIES) == {"GRCz12tu", "GRCz13ab", "danRer11"}
+        assert assembly_warning("GRCz12tu") is None
+        assert assembly_warning("GRCz13ab") is None
 
     def test_ucsc_genark_urls_for_grcz12tu_and_grcz13ab(self):
         url_tu = UcscApi(genome="GRCz12tu").region_url("chr18", 3405001, 3406000)

@@ -11,8 +11,7 @@ All notable changes to this project are documented here, following
 - **Native `GRCz12tu` (`GCF_049306965.2`) & `GRCz13ab` (`GCF_052040795.2`) fetching**:
   `UcscApi` now supports UCSC GenArk assembly hubs and `NcbiApi` (`--source ncbi`)
   resolves zebrafish gene symbols directly on `GRCz12tu` and `GRCz13ab`, preserving
-  lower-case RepeatMasker soft-masking. Referencing deprecated **`GRCz12ab`** emits
-  an explicit warning about the chr4/chr19 chromosome swap.
+  lower-case RepeatMasker soft-masking.
 - **Dual-Strain TU × AB proofing** (`danioprime.variants.dual_strain`, CLI `--secondary-strain`,
   web toggle): aligns homologous TU (`GRCz12tu`) and AB (`GRCz13ab`) loci in pure
   Python, masks inter-strain SNPs/indels during design, and grades every primer pair

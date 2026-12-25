@@ -149,7 +149,7 @@ def handle_fetch_request(payload: dict[str, Any], *, transport: Any = None) -> d
         asm_info = resolve_assembly(assembly)
         canonical = asm_info.name if asm_info else assembly
         if source == "auto":
-            if canonical in {"GRCz12tu", "GRCz13ab", "GRCz12ab"}:
+            if canonical in {"GRCz12tu", "GRCz13ab"}:
                 try:
                     locus = fetch_locus(
                         target,

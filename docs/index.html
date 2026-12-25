@@ -1097,7 +1097,6 @@ footer p { margin: 4px 0; max-width: 92ch; }
         <option value="GRCz12tu" selected>GRCz12tu (TU)</option>
         <option value="GRCz13ab">GRCz13ab (AB)</option>
         <option value="danRer11">danRer11 (v11)</option>
-        <option value="GRCz12ab">GRCz12ab (⚠ swap)</option>
       </select>
       <input type="text" id="f-query" placeholder="kars1 or chr7:72874582-72877181" spellcheck="false" aria-label="Gene symbol or region">
       <input type="number" id="f-flank" value="1000" min="0" max="10000" title="Flanking bp each side" aria-label="Flank bp">
@@ -1112,7 +1111,6 @@ footer p { margin: 4px 0; max-width: 92ch; }
       <a href="https://github.com/thevarshneylab/danioprime" class="icon-btn">GitHub</a>
     </div>
   </div>
-  <div class="fetch-feedback bad" id="f-warn" hidden></div>
   <div class="fetch-feedback" id="f-status" hidden></div>
 </header>
 
@@ -1612,7 +1610,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
         <p>Select an assay on the left or fetch any zebrafish gene directly on <strong>GRCz12tu</strong> / <strong>GRCz13ab</strong> in the top bar. In static GitHub Pages mode the pure-Python wheel runs locally inside a WebAssembly worker — <strong>no sequence you paste ever leaves this machine</strong> (optional live genome fetch only requests the gene/region you query). When hosted with <code>danioprime serve</code> (Cloud Run), the same interface automatically uses the native Python server.</p>
 
         <div class="feature-grid">
-          <div class="feature-card"><strong>GRCz12tu &amp; GRCz13ab Native</strong><span>Fetch telomere-to-telomere TU &amp; AB loci, catch deprecated GRCz12ab chr4/19 swaps, and proof primers across both strains.</span></div>
+          <div class="feature-card"><strong>GRCz12tu &amp; GRCz13ab Native</strong><span>Fetch telomere-to-telomere TU &amp; AB loci directly via NCBI Datasets &amp; UCSC GenArk and proof primers across both strains.</span></div>
           <div class="feature-card red-accent"><strong>Point-Edit Suite (CAPS / dCAPS / ARMS)</strong><span>Checks 0-mismatch natural CAPS first, designs Tm-calibrated dCAPS, or builds enzyme-free 4-primer ARMS-PCR with virtual gels.</span></div>
           <div class="feature-card"><strong>Ohnolog-Proof HCR v3.0</strong><span>Tiles 52-nt Choi et al. B1–B5 split-initiator pairs, filters paralog half-probe cross-hyb, and exports ready-to-order IDT oPools.</span></div>
           <div class="feature-card red-accent"><strong>CRISPR-STAT &amp; GRCz12tu Migration</strong><span>Size-staggered 2–6 locus fluorescent multiplexes (+25 bp shift) and batch GRCz11 → GRCz12tu primer auditing with auto-redesign.</span></div>
@@ -2156,19 +2154,6 @@ const UCSC_HUBS = {
   danRer11: { genome: "danRer11", hub: "" },
 };
 
-function updateAssemblyWarning() {
-  const asm = $("f-asm").value;
-  const w = $("f-warn");
-  if (asm === "GRCz12ab") {
-    w.hidden = false;
-    w.textContent = "WARNING: GRCz12ab (GCA_049306925.1) had chr4 and chr19 swapped and was superseded by GRCz13ab (GCF_052040795.2). Switch to GRCz13ab for AB or GRCz12tu for TU.";
-  } else {
-    w.hidden = true;
-    w.textContent = "";
-  }
-}
-$("f-asm").addEventListener("change", updateAssemblyWarning);
-
 function parseRegionText(q) {
   const m = String(q || "").trim().match(/^(?:chr)?([0-9A-Za-z._-]+):([\d,]+)-([\d,]+)$/);
   if (!m) return null;
@@ -2197,9 +2182,6 @@ async function ucscSeqFetch(asm, chrom, start1, end1) {
 }
 
 async function browserLiveFetch(query, asm, flank, isTx, dualStrain) {
-  if (asm === "GRCz12ab") {
-    throw new Error("GRCz12ab is deprecated (chr4/chr19 swap). Select GRCz13ab (AB) or GRCz12tu (TU).");
-  }
   const reg = parseRegionText(query);
   if (reg && !isTx) {
     const fasta = await ucscSeqFetch(asm, reg.chrom, reg.start, reg.end);

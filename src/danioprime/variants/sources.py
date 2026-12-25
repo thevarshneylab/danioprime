@@ -224,9 +224,6 @@ ASSEMBLY_ALIASES: dict[str, str] = {
     "danrer12": "GRCz12tu",
     "gcf049306965.2": "GRCz12tu",
     "gca049306965.1": "GRCz12tu",
-    "grcz12ab": "GRCz12ab",
-    "gcf052040795.1": "GRCz12ab",
-    "gca052040795.1": "GRCz12ab",
     "grcz13ab": "GRCz13ab",
     "danrer13": "GRCz13ab",
     "gcf052040795.2": "GRCz13ab",
@@ -235,13 +232,7 @@ ASSEMBLY_ALIASES: dict[str, str] = {
 
 #: Known assembly caveats surfaced automatically whenever a user selects or
 #: declares an affected assembly.
-ASSEMBLY_WARNINGS: dict[str, str] = {
-    "GRCz12ab": (
-        "WARNING: GRCz12ab (GCA_052040795.1 / GCF_052040795.1) had chromosomes 4 and 19 "
-        "accidentally swapped with GRCz12tu and was superseded in August 2026 by GRCz13ab "
-        "(GCA_052040795.2 / GCF_052040795.2). Switch to GRCz13ab for AB-strain designs."
-    ),
-}
+ASSEMBLY_WARNINGS: dict[str, str] = {}
 
 
 def normalise_assembly(name: str) -> str:
