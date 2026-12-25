@@ -423,10 +423,20 @@ nav.modes button[aria-selected="true"] svg { opacity: 1; }
 }
 
 .mode-note {
-  font-size: 13.5px;
-  color: var(--ink-soft);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #134487;
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-border);
+  border-left: 3.5px solid var(--blue);
+  border-radius: 9px;
+  padding: 11px 14px;
   margin: 0 0 14px;
-  line-height: 1.58;
+  line-height: 1.55;
+}
+:root[data-theme="dark"] .mode-note { color: #cfe2ff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mode-note { color: #cfe2ff; }
 }
 .input-card {
   background: var(--panel);
