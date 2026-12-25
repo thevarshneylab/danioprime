@@ -151,6 +151,10 @@ class TestTheProvenanceIsRecorded:
         "aqp1a1_exon1_locus.fa": ("GRCz12tu", "Wierson et al. 2020 eLife 9:e53968"),
         "pgtag_gal4vp16_bactin.fa": ("Verified GeneWeld", "Wierson et al. 2020 eLife 9:e53968"),
         "pgtag_egfp_sv40.fa": ("Addgene #117813", "Wierson et al. 2020 eLife 9:e53968"),
+        "mitfa_w2_locus.fa": ("GRCz12tu", "Lister et al. 1999"),
+        "slc24a5_b1_locus.fa": ("GRCz12tu", "Lamason et al. 2005"),
+        "sox9a_transcript.fa": ("ENSDART00000005676", "real Danio rerio"),
+        "sox9b_transcript.fa": ("ENSDART00000064500", "real Danio rerio"),
     }
 
     def test_real_examples_record_provenance_and_not_synthetic(self):
@@ -205,6 +209,16 @@ class TestGeneWeldRealExamples:
             assert set(rec.seq) <= set("ACGT")
             assert rec.seq.startswith("GGATCCGGAGCCACGAACTTCTCT")
             assert rec.seq.endswith("CCATGGCGTTGTCTAGCAAGGAAG")
+
+    def test_verified_point_edit_and_ohnolog_fastas(self):
+        [mitfa] = read_fasta(EXAMPLES / "mitfa_w2_locus.fa")
+        [slc] = read_fasta(EXAMPLES / "slc24a5_b1_locus.fa")
+        [s9a] = read_fasta(EXAMPLES / "sox9a_transcript.fa")
+        [s9b] = read_fasta(EXAMPLES / "sox9b_transcript.fa")
+        assert len(mitfa.seq) == 1600 and mitfa.seq[799] == "C" and mitfa.softmask
+        assert len(slc.seq) == 1600 and slc.seq[799] == "G" and slc.softmask
+        assert len(s9a.seq) == 1784 and set(s9a.seq) <= set("ACGT")
+        assert len(s9b.seq) == 3419 and set(s9b.seq) <= set("ACGT")
 
 
 class TestItWorksAsATemplate:

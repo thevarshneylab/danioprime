@@ -20,6 +20,7 @@ from typing import Any
 from .annotation.gtf import canonical_transcript, find_transcripts, parse_annotation
 from .assays.arms import design_arms
 from .assays.dcaps import design_caps, design_dcaps
+from .assays.geneweld import design_geneweld_donor
 from .assays.genotyping import design_genotyping, design_junction_pcr
 from .assays.hcr import HCR_AMPLIFIERS, design_hcr_probes
 from .assays.insitu import design_insitu
@@ -31,16 +32,24 @@ from .assays.tails import (
     SCHEME_DESCRIPTIONS,
     TAIL_SCHEMES,
     TAILS,
+    OrderItem,
     apply_custom_tails,
     pcr_setup_summary,
     reaction_plan,
     tail_style,
 )
 from .config import PRESET_DESCRIPTIONS, DesignParams, get_preset
+from .controls import list_verified_controls
 from .design.pipeline import DesignRequest, DesignResult, run_design
 from .design.regions import Interval, IntervalSet
 from .errors import DanioPrimeError
+from .genome.ohnologs import VERIFIED_ZEBRAFISH_OHNOLOG_PAIRS
 from .genome.remote import ZEBRAFISH_ASSEMBLIES
+from .report.export import (
+    build_features_from_design,
+    format_crispresso2_batch,
+    format_genbank,
+)
 from .report.writers import (
     format_text,
     result_to_dict,
@@ -52,6 +61,7 @@ from .report.writers import (
 from .sequence import SeqRecord, _apply_softmask_case, normalise, parse_fasta, soft_mask_runs
 from .specificity.paralog import ParalogPanel, assess_pair, assess_primer
 from .thermo.nn import SaltConditions
+from .thermo.polymerase import list_polymerases
 from .variants.dual_strain import (
     DualStrainComparison,
     compare_strain_loci,
@@ -337,6 +347,7 @@ def _package_result(
     custom_reverse_tail: str = "",
     cut_site: int | None = None,
     sgrna_label: str = "",
+    sgrna_seq: str = "",
     extra: dict[str, Any] | None = None,
     tables: list[dict[str, Any]] | None = None,
     secondary: SeqRecord | None = None,
@@ -407,6 +418,50 @@ def _package_result(
         oligos_for_plate = plan.oligos if plan else all_items
         payload["idt_plate"] = write_idt_plate(oligos_for_plate)
         payload["crispresso_sheet"] = write_crispresso_sheet(result.pairs, result.template.seq)
+        payload["crispresso_batch"] = format_crispresso2_batch(
+            [
+                {
+                    "name": pair.name,
+                    "amplicon_seq": pair.amplicon_seq(result.template.seq).upper(),
+                    "guide_seq": sgrna_seq,
+                }
+                for pair in result.pairs[:10]
+            ]
+        )
+        snps_for_gb = (
+            [
+                {"pos": d.start + 1, "ref": d.primary_allele, "alt": d.secondary_allele}
+                for d in comparison.differences
+            ]
+            if comparison is not None and comparison.differences
+            else []
+        )
+        sgrna_feat = (
+            {
+                "start": max(1, cut_site - 10),
+                "end": min(len(result.template.seq), cut_site + 10),
+                "strand": "+",
+                "pam": sgrna_label or "Cas9",
+                "cut": cut_site,
+            }
+            if cut_site is not None and 1 <= cut_site <= len(result.template.seq)
+            else None
+        )
+        gb_feats = build_features_from_design(
+            result.template.seq,
+            pairs=pair_rows,
+            top_n=3,
+            targets=[(iv.start, iv.end) for iv in result.request.targets],
+            sgrna_match=sgrna_feat,
+            snps=snps_for_gb,
+            softmask=[(iv.start, iv.end) for iv in result.request.softmask],
+        )
+        payload["genbank"] = format_genbank(
+            result.template.name,
+            result.template.seq,
+            definition=result.template.description or f"{result.template.name} ({payload['mode']})",
+            features=gb_feats,
+        )
         best = result.pairs[0]
         payload["pcr_setup"] = pcr_setup_summary(
             0.5 * (best.forward.tm + best.reverse.tm),
@@ -475,6 +530,7 @@ def _mode_genotype(payload: dict[str, Any]) -> dict[str, Any]:
     custom_f = str(payload.get("custom_forward_tail") or "")
     custom_r = str(payload.get("custom_reverse_tail") or "")
     cut_site, sgrna_label = _parse_cut_site(payload)
+    sgrna_seq = str(payload.get("sgrna") or "").strip().upper()
     is_fluor = (payload.get("preset") == "genotyping-fluorescent") or (tails == "fluorescent")
 
     design = design_genotyping(
@@ -532,6 +588,7 @@ def _mode_genotype(payload: dict[str, Any]) -> dict[str, Any]:
         custom_reverse_tail=custom_r,
         cut_site=cut_site,
         sgrna_label=sgrna_label,
+        sgrna_seq=sgrna_seq,
         extra=design.to_dict(),
         tables=tables,
         secondary=secondary,
@@ -1102,6 +1159,8 @@ def _mode_junction(payload: dict[str, Any]) -> dict[str, Any]:
     insert_at = payload.get("insert_at")
     if insert_at in (None, ""):
         raise DanioPrimeError("supply the 1-based genomic insertion point (--insert-at)")
+    insert_1based = int(insert_at)
+    harm = int(payload.get("homology_arm") or 0)
     params = build_params(payload)
     panel = build_panel(payload)
     softmask = build_softmask(genomic, payload)
@@ -1109,12 +1168,12 @@ def _mode_junction(payload: dict[str, Any]) -> dict[str, Any]:
 
     designs = design_junction_pcr(
         genomic,
-        int(insert_at) - 1,
+        insert_1based - 1,
         cassette,
         params,
         genomic_flank=int(payload.get("genomic_flank") or 500),
         cassette_depth=int(payload.get("cassette_depth") or 400),
-        homology_arm=int(payload.get("homology_arm") or 0),
+        homology_arm=harm,
         panel=panel,
         variants=variants,
         softmask=softmask,
@@ -1125,6 +1184,43 @@ def _mode_junction(payload: dict[str, Any]) -> dict[str, Any]:
     tails = payload.get("tails") or "none"
     plan = reaction_plan(all_pairs, scheme=tails) if all_pairs and tails != "none" else None
     plate_items = plan.oligos if plan else (reaction_plan(all_pairs, scheme="none").oligos if all_pairs else [])
+
+    # GeneWeld pGTag / PCR-dsDNA / ssODN donor & in-frame homology-arm designer
+    donor_dict: dict[str, Any] | None = None
+    donor_warnings: list[str] = []
+    donor_idt_plate = ""
+    sgrna_seq = str(payload.get("sgrna") or "").strip().upper()
+    donor_arm = harm if 12 <= harm <= 120 else 24
+    try:
+        donor = design_geneweld_donor(
+            genomic,
+            insert_1based,
+            arm_length=donor_arm,
+            frame_padding=int(payload.get("frame_padding") or 0),
+            gene_strand=str(payload.get("gene_strand") or "+"),
+            vector_series=str(payload.get("donor_series") or "pgtag"),
+            cassette=cassette,
+            sgrna=sgrna_seq or None,
+            block_pam=bool(payload.get("block_pam", True)),
+            name=payload.get("name") or genomic.name,
+        )
+        donor_dict = donor.to_dict()
+        donor_warnings = list(donor.warnings)
+        donor_order_items = [
+            OrderItem(
+                name=o.name,
+                sequence=(o.overhang + o.sequence) if o.overhang.startswith("/") else o.sequence,
+                length=len(o.sequence),
+                role=o.role,
+                gc_percent=round(o.gc_pct, 1),
+                note=f"GeneWeld {donor.vector_series} donor",
+            )
+            for o in donor.oligos
+        ]
+        if donor_order_items:
+            donor_idt_plate = write_idt_plate(donor_order_items)
+    except DanioPrimeError as exc:
+        donor_warnings = [f"Donor oligo preview skipped: {exc}"]
 
     rows = []
     for label, res in (("5' junction", five), ("3' junction", three)):
@@ -1140,7 +1236,39 @@ def _mode_junction(payload: dict[str, Any]) -> dict[str, Any]:
             + format_text(three, verbose=True, show=len(three.pairs) or 1),
         ]
     )
-    warnings = [*mask_notes, *five.warnings, *three.warnings]
+    warnings = [*mask_notes, *donor_warnings, *five.warnings, *three.warnings]
+
+    # Annotated GenBank (.gb) for the genomic locus + homology arms + insertion site
+    gb_feats = build_features_from_design(
+        genomic.seq,
+        targets=[(max(0, insert_1based - 1), min(len(genomic.seq), insert_1based))],
+        donor=donor_dict,
+        softmask=[(iv.start, iv.end) for iv in softmask],
+    )
+    genbank_text = format_genbank(
+        genomic.name,
+        genomic.seq,
+        definition=genomic.description or f"{genomic.name} GeneWeld knock-in locus (cut @ {insert_1based} bp)",
+        features=gb_feats,
+    )
+
+    # CRISPRessoBatch TSV for top 5' & 3' junction amplicons
+    cr_rows: list[dict[str, Any]] = []
+    if five.best:
+        cr_rows.append({
+            "name": f"{genomic.name}_5p_jxn",
+            "amplicon_seq": five.best.amplicon_seq(five.template.seq).upper(),
+            "guide_seq": sgrna_seq,
+            "expected_hdr_amplicon_seq": five.best.amplicon_seq(five.template.seq).upper(),
+        })
+    if three.best:
+        cr_rows.append({
+            "name": f"{genomic.name}_3p_jxn",
+            "amplicon_seq": three.best.amplicon_seq(three.template.seq).upper(),
+            "guide_seq": sgrna_seq,
+            "expected_hdr_amplicon_seq": three.best.amplicon_seq(three.template.seq).upper(),
+        })
+
     out: dict[str, Any] = {
         "ok": True,
         "mode": "junction",
@@ -1176,10 +1304,16 @@ def _mode_junction(payload: dict[str, Any]) -> dict[str, Any]:
         ],
         "tsv": write_tsv(all_pairs),
         "idt_plate": write_idt_plate(plate_items) if plate_items else "",
+        "donor_idt_plate": donor_idt_plate,
+        "genbank": genbank_text,
+        "crispresso_batch": format_crispresso2_batch(cr_rows) if cr_rows else "",
         "json": json.dumps(
-            {"5prime": result_to_dict(five), "3prime": result_to_dict(three)}, indent=2
+            {"5prime": result_to_dict(five), "3prime": result_to_dict(three), "donor": donor_dict},
+            indent=2,
         ),
     }
+    if donor_dict is not None:
+        out["donor"] = donor_dict
     if plan:
         out["order_sheet"] = write_order_sheet(plan.oligos)
         out["order_notes"] = list(plan.notes)
@@ -1353,6 +1487,19 @@ def _mode_multiplex(payload: dict[str, Any]) -> dict[str, Any]:
         "tables": tables,
         "tsv": write_tsv(design.pairs),
         "idt_plate": write_idt_plate(plate_items),
+        "crispresso_batch": format_crispresso2_batch(
+            [
+                {
+                    "name": row["name"],
+                    "amplicon_seq": row["amplicon_seq"],
+                    "guide_seq": "",
+                }
+                for row in pair_rows
+                if row.get("amplicon_seq")
+            ]
+        )
+        if pair_rows
+        else "",
         "json": json.dumps(design.to_dict(), indent=2),
         "extra": {
             "multiplex_peaks": peaks,
@@ -1853,6 +2000,9 @@ def ui_metadata() -> dict[str, Any]:
         ],
         "hcr_amplifiers": sorted(HCR_AMPLIFIERS),
         "assemblies": [info.to_dict() for info in ZEBRAFISH_ASSEMBLIES.values()],
+        "polymerases": list_polymerases(),
+        "controls": list_verified_controls(),
+        "curated_ohnologs": [list(pair) for pair in VERIFIED_ZEBRAFISH_OHNOLOG_PAIRS],
         "tunable": list(TUNABLE),
         "defaults": {k: getattr(DesignParams(), k) for k in TUNABLE},
     }

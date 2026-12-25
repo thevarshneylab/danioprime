@@ -118,8 +118,8 @@ header.topbar {
 .topbar-inner {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 22px;
+  gap: 12px;
+  padding: 11px 20px;
   flex-wrap: wrap;
 }
 .brand {
@@ -139,7 +139,7 @@ header.topbar {
 .brand:hover .brand-logo { transform: scale(1.02); }
 .brand:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .brand-logo {
-  height: 38px;
+  height: 36px;
   width: auto;
   display: block;
   flex: none;
@@ -157,14 +157,14 @@ header.topbar {
 .fetch-inline {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex: 1;
-  min-width: 300px;
-  max-width: 760px;
+  gap: 6px;
+  flex: 1 1 510px;
+  min-width: 470px;
+  max-width: 740px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 5px 7px;
+  padding: 4px 6px;
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 .fetch-inline:focus-within {
@@ -173,30 +173,32 @@ header.topbar {
 }
 .fetch-inline select {
   width: auto;
-  max-width: 158px;
+  max-width: 146px;
   border: 1px solid var(--line);
   background: var(--panel);
   border-radius: 7px;
-  padding: 6px 9px;
-  font: 600 13.5px var(--sans);
+  padding: 6px 8px;
+  font: 600 13px var(--sans);
   color: var(--ink);
+  flex: none;
 }
 .fetch-inline input[type="text"] {
-  flex: 1;
-  min-width: 120px;
+  flex: 1 1 110px;
+  min-width: 88px;
   border: 0;
   background: transparent;
-  padding: 6px 8px;
-  font: 14px var(--mono);
+  padding: 6px 6px;
+  font: 13.5px var(--mono);
   color: var(--ink);
 }
 .fetch-inline input[type="text"]:focus { outline: none; box-shadow: none; }
 .fetch-inline input[type="number"] {
-  width: 74px;
+  width: 68px;
+  flex: none;
   border: 1px solid var(--line);
   background: var(--panel);
   border-radius: 7px;
-  padding: 5.5px 7px;
+  padding: 5.5px 6px;
   font: 13px var(--mono);
   color: var(--ink);
 }
@@ -1343,6 +1345,263 @@ footer p { margin: 0; max-width: 92ch; }
 }
 .history-item .hi-sub { font: 500 12px var(--mono); color: var(--ink-soft); margin-top: 4px; }
 
+.find-oh-btn {
+  border: 1px solid var(--red-border);
+  background: var(--red-soft);
+  color: var(--red);
+  border-radius: 99px;
+  padding: 2px 9px;
+  font: 700 11.5px var(--sans);
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.find-oh-btn:hover { background: var(--red); color: #fff; }
+.find-oh-btn:disabled { opacity: 0.55; cursor: wait; }
+.oh-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.oh-inline .ohnolog-chip { margin-left: 0; }
+
+/* Verified Controls & Transgene Primer Library modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop[hidden] { display: none !important; }
+.modal-card {
+  width: min(880px, 100%);
+  max-height: 86vh;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.modal-head h2 { margin: 0; font-size: 17px; color: var(--blue); }
+.modal-sub { font-size: 12.5px; color: var(--ink-soft); margin: 2px 0 0; }
+.modal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.modal-toolbar input { flex: 1; min-width: 180px; }
+.ctrl-cat-pill {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink-soft);
+  border-radius: 99px;
+  padding: 4px 11px;
+  font: 600 12.5px var(--sans);
+  cursor: pointer;
+}
+.ctrl-cat-pill.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.modal-body {
+  padding: 14px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ctrl-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: var(--panel);
+}
+.ctrl-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ctrl-item-title { font: 700 14.5px var(--sans); color: var(--ink); }
+.ctrl-meta { font-size: 12px; color: var(--ink-soft); }
+.ctrl-seqs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 13px;
+  margin: 6px 0;
+}
+.ctrl-seq-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--panel-2);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.ctrl-tag-f { font-weight: 800; color: var(--blue); min-width: 16px; }
+.ctrl-tag-r { font-weight: 800; color: var(--red); min-width: 16px; }
+.ctrl-note { font-size: 12.5px; color: var(--ink-soft); margin: 4px 0 0; }
+
+/* GeneWeld / HDR Donor Card */
+.donor-card {
+  border: 1.5px solid var(--blue-border);
+  border-left: 4px solid var(--blue);
+  background: var(--panel);
+  border-radius: 11px;
+  padding: 13px 15px;
+  margin: 14px 0;
+}
+.donor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.donor-head h3 { margin: 0; font-size: 15.5px; color: var(--blue); }
+.donor-frame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--panel-2);
+  font: 600 12.5px var(--mono);
+  margin-bottom: 10px;
+}
+.donor-frame.stop-warn { border: 1px solid var(--red-border); background: var(--red-soft); color: var(--red); }
+.donor-oligo-list { display: flex; flex-direction: column; gap: 7px; }
+.donor-oligo {
+  display: grid;
+  grid-template-columns: 165px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.donor-oligo .d-role { font: 700 12.5px var(--sans); color: var(--ink); }
+.donor-oligo .d-seq {
+  font: 500 13px/1.45 var(--mono);
+  word-break: break-all;
+}
+.d-ovh { color: var(--red); font-weight: 800; }
+.d-spc { color: #b45309; font-weight: 700; }
+.d-arm { color: var(--blue); font-weight: 600; }
+.d-pad { color: var(--ok); font-weight: 800; text-decoration: underline; }
+.donor-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-soft); margin-top: 8px; }
+@media (max-width: 720px) { .donor-oligo { grid-template-columns: 1fr; } }
+
+/* Polymerase-Aware Tm & Interactive Fin-Clip Master Mix Calculator */
+.poly-bench {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  padding: 12px 14px;
+  margin: 12px 0 14px;
+}
+.poly-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.poly-top strong { font-size: 14px; color: var(--ink); }
+.poly-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.poly-pill {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink-soft);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font: 700 12px var(--sans);
+  cursor: pointer;
+}
+.poly-pill.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.poly-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-border);
+  font-size: 13px;
+}
+.poly-ta-big {
+  font: 800 15px var(--mono);
+  color: var(--red);
+}
+.poly-tm-meta { font: 600 12.5px var(--mono); color: var(--blue); }
+.poly-note { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
+.mm-details { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.mm-details summary {
+  cursor: pointer;
+  font: 700 13px var(--sans);
+  color: var(--blue);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mm-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.mm-controls label { margin: 0 0 3px; font-size: 11.5px; }
+.mm-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.mm-table th, .mm-table td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+.mm-table th { font-size: 11.5px; text-transform: uppercase; color: var(--ink-soft); background: var(--panel-2); }
+.mm-table td.num { font-family: var(--mono); text-align: right; font-weight: 600; }
+.mm-table tr.sub-row td { font-weight: 700; background: var(--blue-soft); color: var(--blue); }
+.mm-table tr.tpl-row td { color: var(--red); font-weight: 600; }
+.mm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
 #print-sheet { display: none; }
 @media (max-width: 768px) {
   .oligo { grid-template-columns: 26px 1fr auto; }
@@ -1395,6 +1654,7 @@ footer p { margin: 0; max-width: 92ch; }
 
     <div class="top-right">
       <span class="status-chip booting" id="ver-chip"><span class="status-dot"></span><span id="ver">booting…</span></span>
+      <button type="button" class="icon-btn" id="controls-btn" title="Verified Zebrafish RT-qPCR Housekeeping &amp; Transgene Control Primers">Controls</button>
       <div class="history-wrap">
         <button type="button" class="icon-btn" id="history-btn" title="Recent runs (stored in this browser)" aria-expanded="false">History<span class="hist-count" id="hist-count" hidden>0</span></button>
         <div class="history-drawer" id="history-drawer" hidden>
@@ -1410,6 +1670,25 @@ footer p { margin: 0; max-width: 92ch; }
   </div>
   <div class="fetch-feedback" id="f-status" hidden></div>
 </header>
+
+<div class="modal-backdrop" id="controls-modal" role="dialog" aria-modal="true" aria-labelledby="controls-modal-title" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="controls-modal-title">Verified Zebrafish Controls &amp; Transgene Primer Library</h2>
+        <p class="modal-sub">Every pair verified verbatim against <em>Danio rerio</em> Ensembl cDNAs, Addgene #117813, or NCBI GenBank reference sequences.</p>
+      </div>
+      <button type="button" class="icon-btn" id="controls-close" aria-label="Close controls library">Close ✕</button>
+    </div>
+    <div class="modal-toolbar">
+      <input type="text" id="controls-search" placeholder="Filter by gene, transgene, or reference (e.g. eef1a1l1, eGFP, Cre, Tol2)…" spellcheck="false" aria-label="Search verified controls">
+      <button type="button" class="ctrl-cat-pill active" data-ctrl-cat="all">All</button>
+      <button type="button" class="ctrl-cat-pill" data-ctrl-cat="RT-qPCR Housekeeping">RT-qPCR Housekeeping</button>
+      <button type="button" class="ctrl-cat-pill" data-ctrl-cat="Transgenes &amp; Reporters">Transgenes &amp; Reporters</button>
+    </div>
+    <div class="modal-body" id="controls-list"></div>
+  </div>
+</div>
 
 <div id="boot"><span class="spin"></span><span id="bootmsg">Starting runtime…</span></div>
 
@@ -1438,9 +1717,13 @@ footer p { margin: 0; max-width: 92ch; }
       <div class="input-card">
         <div class="card-head">
           <label for="g-avoid">Avoid-Panel <span class="hint">(ohnolog / paralog)</span></label>
-          <span class="seq-meta empty-meta" data-meta-for="g-avoid"></span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button type="button" class="find-oh-btn" data-find-ohnolog="g">Auto-Find Ohnolog</button>
+            <span class="seq-meta empty-meta" data-meta-for="g-avoid"></span>
+          </div>
         </div>
         <textarea id="g-avoid" rows="2" placeholder=">paralog_locus&#10;ACGT…"></textarea>
+        <div class="oh-inline" id="g-oh-out" hidden></div>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload avoid FASTA<input type="file" id="g-avoidfile" accept=".fa,.fasta,.fna,.txt,.seq"></label>
         </div>
@@ -1477,17 +1760,30 @@ footer p { margin: 0; max-width: 92ch; }
       <div class="subpane" id="sub-dcaps">
         <p class="mode-note">Screens <strong>0-mismatch natural CAPS/RFLP</strong> sites first, then designs mismatch-Tm-calibrated dCAPS primers with base-editor bystander alerts.</p>
         <div class="input-card">
+          <label for="d-example-sel" style="margin-top:0">Verified Point-Mutation Examples <span class="hint">(GRCz12tu)</span></label>
+          <div class="row" style="align-items:center;margin-bottom:8px">
+            <select id="d-example-sel" aria-label="Verified point mutation example" style="flex:1">
+              <option value="mitfa_w2">mitfa (casper / nacre w2 · Q113* C&gt;T · Lister et al. 1999)</option>
+              <option value="slc24a5_b1">slc24a5 (golden b1 · Y208* G&gt;T · Lamason et al. 2005)</option>
+              <option value="kars1">kars1 Exon 4 (GRCz12tu chr7 · pos 633 G)</option>
+            </select>
+            <button type="button" class="upload-btn" data-demo="dcaps" style="flex:none">Load</button>
+          </div>
+          <div class="sgrna-status ok" id="d-example-note" hidden style="margin:-2px 0 8px"></div>
           <div class="card-head">
             <label for="d-template">Locus Sequence</label>
             <span class="seq-meta empty-meta" data-meta-for="d-template"></span>
           </div>
-          <textarea id="d-template" rows="4" placeholder=">kars1_locus&#10;ACGT…"></textarea>
+          <textarea id="d-template" rows="4" placeholder=">mitfa_w2_locus&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload FASTA<input type="file" id="d-file" accept=".fa,.fasta,.txt"></label>
-            <button class="link" data-demo="dcaps">Load example (real kars1)</button>
           </div>
-          <label for="d-avoid">Avoid-Panel <span class="hint">(optional ohnolog)</span></label>
+          <div class="card-head" style="margin-top:8px">
+            <label for="d-avoid" style="margin:0">Avoid-Panel <span class="hint">(optional ohnolog)</span></label>
+            <button type="button" class="find-oh-btn" data-find-ohnolog="d">Auto-Find Ohnolog</button>
+          </div>
           <textarea id="d-avoid" rows="2" placeholder=">ohnolog&#10;ACGT…"></textarea>
+          <div class="oh-inline" id="d-oh-out" hidden></div>
         </div>
 
         <div class="input-card">
@@ -1499,7 +1795,7 @@ footer p { margin: 0; max-width: 92ch; }
             <div class="sgrna-status" id="d-sgrna-status" hidden></div>
           </div>
           <div class="row">
-            <div><label for="d-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="d-pos" min="1" placeholder="633"></div>
+            <div><label for="d-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="d-pos" min="1" placeholder="800"></div>
             <div><label for="d-base">Alt base</label><select id="d-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
           </div>
           <div class="row" style="margin-top:6px">
@@ -1507,7 +1803,7 @@ footer p { margin: 0; max-width: 92ch; }
             <div><label for="d-mm">Max mismatches</label><input type="number" id="d-mm" value="2" min="1" max="4"></div>
           </div>
           <label for="d-bystanders">Base-editor bystanders <span class="hint">— optional 1-based positions</span></label>
-          <input type="text" id="d-bystanders" placeholder="e.g. 631, 635" spellcheck="false">
+          <input type="text" id="d-bystanders" placeholder="e.g. 798, 802" spellcheck="false">
           <label for="d-preset">Preset</label>
           <select id="d-preset" data-preset data-default="genotyping-gel"></select>
         </div>
@@ -1519,17 +1815,29 @@ footer p { margin: 0; max-width: 92ch; }
       <div class="subpane" id="sub-arms" hidden>
         <p class="mode-note">Single-tube 4-primer <strong>Tetra-Primer ARMS-PCR</strong> (Ye et al.): genotypes a point mutation on 2% agarose with <strong>zero restriction enzymes</strong>, checking all 6 pairwise dimers.</p>
         <div class="input-card">
+          <label for="a-example-sel" style="margin-top:0">Verified Point-Mutation Examples <span class="hint">(GRCz12tu)</span></label>
+          <div class="row" style="align-items:center;margin-bottom:8px">
+            <select id="a-example-sel" aria-label="Verified ARMS point mutation example" style="flex:1">
+              <option value="mitfa_w2">mitfa (casper / nacre w2 · Q113* C&gt;T · Lister et al. 1999)</option>
+              <option value="kars1">kars1 Exon 4 (GRCz12tu chr7 · pos 633 G)</option>
+            </select>
+            <button type="button" class="upload-btn" data-demo="arms" style="flex:none">Load</button>
+          </div>
+          <div class="sgrna-status ok" id="a-example-note" hidden style="margin:-2px 0 8px"></div>
           <div class="card-head">
             <label for="a-template">Locus Sequence</label>
             <span class="seq-meta empty-meta" data-meta-for="a-template"></span>
           </div>
-          <textarea id="a-template" rows="4" placeholder=">kars1_locus&#10;ACGT…"></textarea>
+          <textarea id="a-template" rows="4" placeholder=">mitfa_w2_locus&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload FASTA<input type="file" id="a-file" accept=".fa,.fasta,.txt"></label>
-            <button class="link" data-demo="arms">Load example (real kars1)</button>
           </div>
-          <label for="a-avoid">Avoid-Panel <span class="hint">(optional ohnolog)</span></label>
+          <div class="card-head" style="margin-top:8px">
+            <label for="a-avoid" style="margin:0">Avoid-Panel <span class="hint">(optional ohnolog)</span></label>
+            <button type="button" class="find-oh-btn" data-find-ohnolog="a">Auto-Find Ohnolog</button>
+          </div>
           <textarea id="a-avoid" rows="2" placeholder=">ohnolog&#10;ACGT…"></textarea>
+          <div class="oh-inline" id="a-oh-out" hidden></div>
         </div>
 
         <div class="input-card">
@@ -1541,7 +1849,7 @@ footer p { margin: 0; max-width: 92ch; }
             <div class="sgrna-status" id="a-sgrna-status" hidden></div>
           </div>
           <div class="row">
-            <div><label for="a-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="a-pos" min="1" placeholder="633"></div>
+            <div><label for="a-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="a-pos" min="1" placeholder="800"></div>
             <div><label for="a-base">Alt base</label><select id="a-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
           </div>
           <div class="row" style="margin-top:6px">
@@ -1570,8 +1878,12 @@ footer p { margin: 0; max-width: 92ch; }
           <label class="upload-btn">↑ Upload cDNA<input type="file" id="q-file" accept=".fa,.fasta,.txt"></label>
           <button class="link" data-demo="qpcr">Load example (real kars1 cDNA)</button>
         </div>
-        <label for="q-avoid">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
+        <div class="card-head" style="margin-top:8px">
+          <label for="q-avoid" style="margin:0">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
+          <button type="button" class="find-oh-btn" data-find-ohnolog="q">Auto-Find Ohnolog</button>
+        </div>
         <textarea id="q-avoid" rows="2" placeholder=">paralog-201&#10;ACGT…"></textarea>
+        <div class="oh-inline" id="q-oh-out" hidden></div>
       </div>
 
       <div class="input-card">
@@ -1604,17 +1916,29 @@ footer p { margin: 0; max-width: 92ch; }
       <div class="subpane" id="sub-insitu">
         <p class="mode-note">Riboprobe template with RNA-polymerase promoter(s) and <em>whole-amplicon</em> ohnolog cross-hybridisation screening.</p>
         <div class="input-card">
+          <label for="i-example-sel" style="margin-top:0">Verified cDNA Examples <span class="hint">(Ensembl Danio rerio)</span></label>
+          <div class="row" style="align-items:center;margin-bottom:8px">
+            <select id="i-example-sel" aria-label="Verified riboprobe cDNA example" style="flex:1">
+              <option value="sox9a_vs_sox9b">sox9a vs ohnolog sox9b (real 3R paralog discrimination)</option>
+              <option value="kars1">kars1-201 spliced cDNA (ENSDART00000162553)</option>
+            </select>
+            <button type="button" class="upload-btn" data-demo="insitu" style="flex:none">Load</button>
+          </div>
+          <div class="sgrna-status ok" id="i-example-note" hidden style="margin:-2px 0 8px"></div>
           <div class="card-head">
             <label for="i-template">Transcript / cDNA</label>
             <span class="seq-meta empty-meta" data-meta-for="i-template"></span>
           </div>
-          <textarea id="i-template" rows="4" placeholder="&gt;kars1-201&#10;ACGT…"></textarea>
+          <textarea id="i-template" rows="4" placeholder="&gt;sox9a-201&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload FASTA<input type="file" id="i-file" accept=".fa,.fasta,.txt"></label>
-            <button class="link" data-demo="insitu">Load example (real kars1 cDNA)</button>
           </div>
-          <label for="i-avoid">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
-          <textarea id="i-avoid" rows="2" placeholder="&gt;paralog-201&#10;ACGT…"></textarea>
+          <div class="card-head" style="margin-top:8px">
+            <label for="i-avoid" style="margin:0">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
+            <button type="button" class="find-oh-btn" data-find-ohnolog="i">Auto-Find Ohnolog</button>
+          </div>
+          <textarea id="i-avoid" rows="2" placeholder="&gt;sox9b-201&#10;ACGT…"></textarea>
+          <div class="oh-inline" id="i-oh-out" hidden></div>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload avoid FASTA<input type="file" id="i-avoidfile" accept=".fa,.fasta,.txt"></label>
           </div>
@@ -1642,17 +1966,29 @@ footer p { margin: 0; max-width: 92ch; }
       <div class="subpane" id="sub-hcr" hidden>
         <p class="mode-note">Ohnolog-proof <strong>HCR v3.0</strong> split-initiator probes (Choi et al. 2018 B1–B5): tiles 52-nt pairs across sense mRNA, rejects paralog halves, and exports an IDT oPool TSV.</p>
         <div class="input-card">
+          <label for="h-example-sel" style="margin-top:0">Verified cDNA Examples <span class="hint">(Ensembl Danio rerio)</span></label>
+          <div class="row" style="align-items:center;margin-bottom:8px">
+            <select id="h-example-sel" aria-label="Verified HCR cDNA example" style="flex:1">
+              <option value="sox9a_vs_sox9b">sox9a vs ohnolog sox9b (ohnolog-screened HCR B1 pool)</option>
+              <option value="kars1">kars1-201 spliced cDNA (ENSDART00000162553)</option>
+            </select>
+            <button type="button" class="upload-btn" data-demo="hcr" style="flex:none">Load</button>
+          </div>
+          <div class="sgrna-status ok" id="h-example-note" hidden style="margin:-2px 0 8px"></div>
           <div class="card-head">
             <label for="h-template">Sense mRNA / cDNA</label>
             <span class="seq-meta empty-meta" data-meta-for="h-template"></span>
           </div>
-          <textarea id="h-template" rows="4" placeholder="&gt;kars1-201&#10;ACGT…"></textarea>
+          <textarea id="h-template" rows="4" placeholder="&gt;sox9a-201&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload FASTA<input type="file" id="h-file" accept=".fa,.fasta,.txt"></label>
-            <button class="link" data-demo="hcr">Load example (real kars1 cDNA)</button>
           </div>
-          <label for="h-avoid">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
-          <textarea id="h-avoid" rows="2" placeholder="&gt;paralog-201&#10;ACGT…"></textarea>
+          <div class="card-head" style="margin-top:8px">
+            <label for="h-avoid" style="margin:0">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
+            <button type="button" class="find-oh-btn" data-find-ohnolog="h">Auto-Find Ohnolog</button>
+          </div>
+          <textarea id="h-avoid" rows="2" placeholder="&gt;sox9b-201&#10;ACGT…"></textarea>
+          <div class="oh-inline" id="h-oh-out" hidden></div>
         </div>
 
         <div class="input-card">
@@ -1662,7 +1998,7 @@ footer p { margin: 0; max-width: 92ch; }
             <div><label for="h-pid">Max paralog %</label><input type="number" id="h-pid" value="76" min="50" max="96"></div>
           </div>
           <div class="row" style="margin-top:6px">
-            <div><label for="h-pool">oPool name</label><input type="text" id="h-pool" placeholder="kars1_B1" spellcheck="false"></div>
+            <div><label for="h-pool">oPool name</label><input type="text" id="h-pool" placeholder="sox9a_B1" spellcheck="false"></div>
             <div><label for="h-targets">Restrict region</label><input type="text" id="h-targets" placeholder="" spellcheck="false"></div>
           </div>
         </div>
@@ -1672,9 +2008,9 @@ footer p { margin: 0; max-width: 92ch; }
       </div>
     </section>
 
-    <!-- 5. KNOCK-IN JUNCTION -->
+    <!-- 5. KNOCK-IN JUNCTION + GENEWELD / HDR DONOR DESIGNER -->
     <section class="pane" id="pane-junction" role="tabpanel" hidden>
-      <p class="mode-note">Design 5′ and 3′ integration junction PCRs for CRISPR knock-ins (GeneWeld / MMEJ / HDR), placing genomic primers outside homology arms so donor plasmid cannot give false positives.</p>
+      <p class="mode-note">Design <strong>GeneWeld / HDR in-frame homology-arm donor oligos</strong> (<code>pGTag</code> BfuAI/BspQI, 5′-AmC6 PCR-dsDNA, or ssODN) alongside 5′ &amp; 3′ integration junction PCR primers placed outside homology arms.</p>
       <div class="input-card">
         <label for="j-example-sel" style="margin-top:0">Verified GeneWeld Examples <span class="hint">(Wierson et al., 2020 · <em>eLife</em> 9:e53968)</span></label>
         <div class="row" style="align-items:center;margin-bottom:10px">
@@ -1713,6 +2049,29 @@ footer p { margin: 0; max-width: 92ch; }
           <div><label for="j-insert">Insertion pos <span class="hint">1-based</span></label><input type="number" id="j-insert" min="1" placeholder="1100"></div>
           <div><label for="j-harm">Homology arm (bp)</label><input type="number" id="j-harm" value="48" min="0"></div>
         </div>
+        <label for="j-donor-series">Donor Oligo Format</label>
+        <select id="j-donor-series">
+          <option value="pgtag" selected>GeneWeld pGTag (BfuAI / BspQI cloning oligos)</option>
+          <option value="pcr-dsdna">PCR-dsDNA (cloning-free 5′-AmC6 tails)</option>
+          <option value="ssodn">ssODN HDR Ultramer (auto PAM-blocking)</option>
+        </select>
+        <div class="row" style="margin-top:6px">
+          <div>
+            <label for="j-frame-pad">Frame Padding</label>
+            <select id="j-frame-pad">
+              <option value="0" selected>0 nt (in-frame / phase 0)</option>
+              <option value="1">+1 nt (phase 1 codon fix)</option>
+              <option value="2">+2 nt (phase 2 codon fix)</option>
+            </select>
+          </div>
+          <div>
+            <label for="j-gene-strand">Gene Strand</label>
+            <select id="j-gene-strand">
+              <option value="+" selected>+ (sense)</option>
+              <option value="-">− (antisense)</option>
+            </select>
+          </div>
+        </div>
         <div class="row" style="margin-top:6px">
           <div><label for="j-gflank">Genomic flank</label><input type="number" id="j-gflank" value="500" min="100"></div>
           <div><label for="j-cdepth">Cassette depth</label><input type="number" id="j-cdepth" value="400" min="100"></div>
@@ -1721,7 +2080,7 @@ footer p { margin: 0; max-width: 92ch; }
         <select id="j-preset" data-preset data-default="genotyping-gel"></select>
       </div>
       <div class="runbar">
-        <button class="go" data-run="junction">Design 5′ &amp; 3′ Junction PCRs →</button>
+        <button class="go" data-run="junction">Design Donor Oligos &amp; Junction PCRs →</button>
       </div>
     </section>
 
@@ -1733,13 +2092,13 @@ footer p { margin: 0; max-width: 92ch; }
           <label for="m-template">2–6 FASTA Loci</label>
           <span class="seq-meta empty-meta" data-meta-for="m-template"></span>
         </div>
-        <textarea id="m-template" rows="5" placeholder=">kars1_locus&#10;ACGT…&#10;>myo7aa_locus&#10;TGCA…"></textarea>
+        <textarea id="m-template" rows="5" placeholder=">kars1_locus&#10;ACGT…&#10;>tyr_exon4_locus&#10;TGCA…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload multi-FASTA<input type="file" id="m-file" accept=".fa,.fasta,.txt"></label>
-          <button class="link" data-demo="multiplex">Load example (kars1 + myo7aa)</button>
+          <button class="link" data-demo="multiplex">Load verified 3-locus panel (kars1 + tyr + aqp1a.1)</button>
         </div>
         <label for="m-targets">Per-locus targets <span class="hint">— optional <code>name:start-end</code></span></label>
-        <textarea id="m-targets" rows="2" placeholder="kars1_locus:550-715&#10;myo7aa_locus:591-767"></textarea>
+        <textarea id="m-targets" rows="2" placeholder="kars1_locus:550-715&#10;tyr_exon4_locus:1050-1150&#10;aqp1a1_exon1_locus:1050-1150"></textarea>
       </div>
 
       <div class="input-card">
@@ -1780,8 +2139,12 @@ footer p { margin: 0; max-width: 92ch; }
         </div>
         <label for="mi-old">Legacy Assembly Locus <span class="hint">(optional GRCz11 for exact Δbp)</span></label>
         <textarea id="mi-old" rows="2" placeholder=">danRer11_locus&#10;ACGT…"></textarea>
-        <label for="mi-avoid">Avoid-Panel <span class="hint">(optional ohnolog)</span></label>
+        <div class="card-head" style="margin-top:8px">
+          <label for="mi-avoid" style="margin:0">Avoid-Panel <span class="hint">(optional ohnolog)</span></label>
+          <button type="button" class="find-oh-btn" data-find-ohnolog="mi">Auto-Find Ohnolog</button>
+        </div>
         <textarea id="mi-avoid" rows="2" placeholder=">ohnolog&#10;ACGT…"></textarea>
+        <div class="oh-inline" id="mi-oh-out" hidden></div>
         <div class="check"><input type="checkbox" id="mi-redesign" checked><label for="mi-redesign" style="margin:0;font-weight:400">Auto-suggest drop-in replacement for FAILed pairs</label></div>
         <label for="mi-preset">Replacement Preset</label>
         <select id="mi-preset" data-preset data-default="genotyping-gel"></select>
@@ -2074,9 +2437,10 @@ function setBoot(msg, isErr) {
   chip.classList.toggle("err", !!isErr);
 }
 
-function setReadyBadge(text) {
+function setReadyBadge(text, detail) {
   $("ver").textContent = text;
   const chip = $("ver-chip");
+  chip.title = detail || text;
   chip.classList.remove("booting", "err");
   boot.classList.add("hidden");
   document.querySelectorAll("button.go").forEach((b) => (b.disabled = false));
@@ -2135,7 +2499,7 @@ async function start() {
           meta = await mr.json();
           engineMode = "server";
           buildForms();
-          setReadyBadge(`v${meta.version} · Python ${hd.python || "3"} · Native Server`);
+          setReadyBadge(`v${meta.version} · Ready`, `danioprime v${meta.version} · Python ${hd.python || "3"} · Native Server`);
           return;
         }
       }
@@ -2151,7 +2515,7 @@ async function start() {
     engineMode = "worker";
     meta = ready.meta;
     buildForms();
-    setReadyBadge(`v${meta.version} · Python ${ready.pyver} · WebAssembly Worker`);
+    setReadyBadge(`v${meta.version} · WASM`, `danioprime v${meta.version} · Python ${ready.pyver} · WebAssembly Worker`);
   } catch (workerErr) {
     try {
       setBoot("Downloading Python WebAssembly runtime (~12 MB, cached)…");
@@ -2167,7 +2531,7 @@ async function start() {
       engineMode = "direct";
       buildForms();
       const pyver = directPy.runPython('import sys; ".".join(map(str, sys.version_info[:2]))');
-      setReadyBadge(`v${meta.version} · Python ${pyver} · WebAssembly`);
+      setReadyBadge(`v${meta.version} · WASM`, `danioprime v${meta.version} · Python ${pyver} · WebAssembly`);
     } catch (err) {
       setBoot(
         `Could not start: ${err.message} (worker: ${workerErr.message}). ` +
@@ -2588,7 +2952,8 @@ function payloadFor(mode) {
   };
   if (mode === "genotype")
     return { ...common, template: $("g-template").value, avoid: $("g-avoid").value,
-      targets: $("g-targets").value, tails: $("g-tails").value };
+      targets: $("g-targets").value, tails: $("g-tails").value,
+      sgrna: ($("g-sgrna")?.value || "").trim() };
   if (mode === "qpcr")
     return { ...common, template: $("q-template").value, avoid: $("q-avoid").value,
       junctions: numbers($("q-junctions").value), gtf: $("q-gtf").value,
@@ -2616,7 +2981,11 @@ function payloadFor(mode) {
   if (mode === "junction")
     return { ...common, template: $("j-template").value, cassette: $("j-cassette").value,
       insert_at: $("j-insert").value, homology_arm: $("j-harm").value,
-      genomic_flank: $("j-gflank").value, cassette_depth: $("j-cdepth").value };
+      genomic_flank: $("j-gflank").value, cassette_depth: $("j-cdepth").value,
+      donor_series: $("j-donor-series")?.value || "pgtag",
+      frame_padding: parseInt($("j-frame-pad")?.value || "0", 10),
+      gene_strand: $("j-gene-strand")?.value || "+",
+      sgrna: ($("j-sgrna")?.value || "").trim() };
   if (mode === "multiplex")
     return { ...common, template: $("m-template").value, targets: $("m-targets").value,
       min_size: $("m-min").value, max_size: $("m-max").value,
@@ -2969,8 +3338,8 @@ function avoidTextareaForActiveTab() {
   return map[m] ? $(map[m]) : null;
 }
 
-async function fetchOhnologIntoAvoid(symbol, chipBtn) {
-  const avoidBox = avoidTextareaForActiveTab();
+async function fetchOhnologIntoAvoid(symbol, chipBtn, explicitAvoidBox) {
+  const avoidBox = explicitAvoidBox || avoidTextareaForActiveTab();
   if (!avoidBox) return;
   const asm = $("f-asm").value;
   const flank = parseInt($("f-flank").value || "1000", 10);
@@ -2979,20 +3348,29 @@ async function fetchOhnologIntoAvoid(symbol, chipBtn) {
   const prevText = chipBtn.textContent;
   chipBtn.textContent = `Fetching ${symbol}…`;
   try {
-    let data;
-    if (engineMode === "server") {
-      const resp = await fetch("./api/fetch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target: symbol, assembly: asm, flank, transcript: isTx, dual_strain: false, skip_ohnologs: true }),
-      });
-      const text = await resp.text();
-      try { data = JSON.parse(text); } catch { data = null; }
-      if (!resp.ok || !data?.ok) throw new Error(data?.error || `HTTP ${resp.status}`);
+    let fasta = "";
+    const low = symbol.toLowerCase();
+    if (isTx && low === "sox9b" && globalThis.DP_EXAMPLES?.["sox9b_transcript.fa"]) {
+      fasta = await fetchExample("sox9b_transcript.fa");
+    } else if (isTx && low === "sox9a" && globalThis.DP_EXAMPLES?.["sox9a_transcript.fa"]) {
+      fasta = await fetchExample("sox9a_transcript.fa");
     } else {
-      data = await browserLiveFetch(symbol, asm, flank, isTx, false);
+      let data;
+      if (engineMode === "server") {
+        const resp = await fetch("./api/fetch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target: symbol, assembly: asm, flank, transcript: isTx, dual_strain: false, skip_ohnologs: true }),
+        });
+        const text = await resp.text();
+        try { data = JSON.parse(text); } catch { data = null; }
+        if (!resp.ok || !data?.ok) throw new Error(data?.error || `HTTP ${resp.status}`);
+      } else {
+        data = await browserLiveFetch(symbol, asm, flank, isTx, false);
+      }
+      fasta = data.fasta;
     }
-    avoidBox.value = (avoidBox.value.trim() ? avoidBox.value.trim() + "\n" : "") + data.fasta;
+    avoidBox.value = (avoidBox.value.trim() ? avoidBox.value.trim() + "\n" : "") + fasta;
     updateSeqMeta(avoidBox.id);
     chipBtn.textContent = `✓ Loaded ${symbol} into Avoid-Panel`;
   } catch (err) {
@@ -3073,6 +3451,412 @@ async function doLiveFetch() {
 }
 $("f-go").addEventListener("click", doLiveFetch);
 $("f-query").addEventListener("keydown", (e) => { if (e.key === "Enter") doLiveFetch(); });
+
+// =========================================================================
+// 1. One-Click Zebrafish Ohnolog Auto-Finder (Curated 73-pair + Ensembl REST)
+// =========================================================================
+const OH_ALIAS = { aqp1a1: "aqp1a.1", aqp1a2: "aqp1a.2", nkx22a: "nkx2.2a", nkx22b: "nkx2.2b" };
+function extractSymbolFromFasta(raw) {
+  for (const ln of String(raw || "").split(/\r?\n/)) {
+    const s = ln.trim();
+    if (!s.startsWith(">")) continue;
+    let tok = s.slice(1).split(/\s+/)[0].trim();
+    tok = tok.replace(/-(?:20\d|00\d)$/, "");
+    tok = tok.replace(/_(?:exon\d+_)?(?:locus|transcript|cdna|w\d+|b\d+)(?:_locus)?$/i, "");
+    tok = tok.replace(/_(?:locus|transcript|cdna)$/i, "");
+    const low = tok.toLowerCase();
+    if (OH_ALIAS[low]) return OH_ALIAS[low];
+    if (/^[A-Za-z][A-Za-z0-9.]{1,15}$/.test(tok) && !/^(demogene|chr|nc_|seq)/.test(low)) return tok;
+    break;
+  }
+  return "";
+}
+
+function lookupLocalOhnologs(symbol) {
+  const raw = String(symbol || "").trim();
+  if (!raw || raw.includes(":")) return [];
+  const low = OH_ALIAS[raw.toLowerCase()] || raw.toLowerCase();
+  const pairs = meta?.curated_ohnologs || [];
+  const out = [];
+  for (const [a, b] of pairs) {
+    if (a.toLowerCase() === low) out.push({ symbol: b, kind: "3R ohnolog", source: "curated" });
+    else if (b.toLowerCase() === low) out.push({ symbol: a, kind: "3R ohnolog", source: "curated" });
+  }
+  return out;
+}
+
+async function discoverOhnologsForSymbol(symbol) {
+  const local = lookupLocalOhnologs(symbol);
+  const seen = new Set([symbol.toLowerCase(), ...local.map((x) => x.symbol.toLowerCase())]);
+  const out = [...local];
+  try {
+    if (engineMode === "server") {
+      const r = await fetch(`./api/ohnologs?symbol=${encodeURIComponent(symbol)}`);
+      if (r.ok) {
+        const d = await r.json();
+        for (const item of d.ohnologs || []) {
+          if (item.symbol && !seen.has(item.symbol.toLowerCase())) {
+            seen.add(item.symbol.toLowerCase());
+            out.push(item);
+          }
+        }
+      }
+    } else if (!out.length) {
+      const low = symbol.toLowerCase();
+      if (low.length >= 4 && (low.endsWith("a") || low.endsWith("b")) && /[a-z]/.test(low[low.length - 2])) {
+        const sib = symbol.slice(0, -1) + (low.endsWith("a") ? "b" : "a");
+        const r = await fetch(`https://rest.ensembl.org/lookup/symbol/danio_rerio/${encodeURIComponent(sib)}?content-type=application/json`);
+        if (r.ok) {
+          const info = await r.json();
+          if (info?.display_name && !seen.has(info.display_name.toLowerCase())) {
+            out.push({ symbol: info.display_name, kind: "ohnolog", source: "ensembl" });
+          }
+        }
+      }
+    }
+  } catch { /* offline or rate-limited; keep curated hits */ }
+  return out.slice(0, 3);
+}
+
+async function handleFindOhnolog(pfx, btn) {
+  const outBox = $(`${pfx}-oh-out`);
+  const tplBox = $(`${pfx}-template`);
+  const avoidBox = $(`${pfx}-avoid`);
+  if (!outBox || !avoidBox) return;
+  let sym = extractSymbolFromFasta(tplBox?.value || "") || ($("f-query")?.value || "").trim().split(":")[0];
+  if (!sym) {
+    outBox.hidden = false;
+    outBox.innerHTML = `<span>Load/fetch a gene or paste a FASTA with a gene header (e.g. <code>&gt;sox9a</code>, <code>&gt;mitfa</code>, <code>&gt;myo7aa</code>) to auto-detect its 3R ohnolog.</span>`;
+    return;
+  }
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = `Searching ${sym}…`;
+  outBox.hidden = false;
+  outBox.textContent = `Looking up Danio rerio 3R ohnologs for ${sym}…`;
+  try {
+    const found = await discoverOhnologsForSymbol(sym);
+    outBox.innerHTML = "";
+    if (!found.length) {
+      outBox.textContent = `No 3R ohnolog / close paralog found for ${sym} (single-copy locus or non-ZFIN name).`;
+      return;
+    }
+    const lbl = document.createElement("span");
+    lbl.textContent = `Paralog(s) for ${sym}:`;
+    outBox.appendChild(lbl);
+    for (const oh of found) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "ohnolog-chip";
+      const pct = oh.perc_id ? ` (${oh.perc_id}% id)` : "";
+      chip.textContent = `+ Load ${oh.symbol} (${oh.kind || "ohnolog"}${pct})`;
+      chip.addEventListener("click", () => fetchOhnologIntoAvoid(oh.symbol, chip, avoidBox));
+      outBox.appendChild(chip);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+document.addEventListener("click", (ev) => {
+  const ohBtn = ev.target.closest("button[data-find-ohnolog]");
+  if (ohBtn) handleFindOhnolog(ohBtn.dataset.findOhnolog, ohBtn);
+});
+
+// =========================================================================
+// 2. Verified Zebrafish Controls & Transgene Primer Library Modal
+// =========================================================================
+let activeCtrlCat = "all";
+function renderControlsList() {
+  const list = $("controls-list");
+  if (!list) return;
+  const controls = meta?.controls || [];
+  const q = ($("controls-search")?.value || "").trim().toLowerCase();
+  const filtered = controls.filter((c) => {
+    if (activeCtrlCat !== "all" && c.category !== activeCtrlCat) return false;
+    if (!q) return true;
+    return [c.gene, c.category, c.assay, c.reference, c.accession, c.notes, c.forward, c.reverse]
+      .some((v) => String(v || "").toLowerCase().includes(q));
+  });
+  if (!filtered.length) {
+    list.innerHTML = `<div class="msg info">No verified controls match "${esc(q)}".</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map((c) => `
+    <div class="ctrl-item">
+      <div class="ctrl-item-top">
+        <div>
+          <span class="ctrl-item-title">${esc(c.gene)}</span>
+          <span class="pill" style="margin-left:6px">${esc(c.assay)} · ${esc(c.product_bp)} bp</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="copy-oligo" data-ctrl-copy="${esc(c.id)}">Copy F+R</button>
+          <button type="button" class="copy-oligo" data-ctrl-check="${esc(c.id)}">Send to Check Tab →</button>
+        </div>
+      </div>
+      <div class="ctrl-meta">${esc(c.reference)} · <code>${esc(c.accession)}</code></div>
+      <div class="ctrl-seqs">
+        <div class="ctrl-seq-row"><span class="ctrl-tag-f">F</span><span>5′-${esc(c.forward)}-3′</span><span class="ctrl-meta">${c.forward.length} nt · Tm ${esc(c.tm_f)}°C</span></div>
+        <div class="ctrl-seq-row"><span class="ctrl-tag-r">R</span><span>5′-${esc(c.reverse)}-3′</span><span class="ctrl-meta">${c.reverse.length} nt · Tm ${esc(c.tm_r)}°C</span></div>
+      </div>
+      <p class="ctrl-note">${esc(c.notes)}</p>
+    </div>`).join("");
+}
+
+function openControlsModal() {
+  const modal = $("controls-modal");
+  if (!modal) return;
+  renderControlsList();
+  modal.hidden = false;
+  $("controls-search")?.focus();
+}
+function closeControlsModal() {
+  const modal = $("controls-modal");
+  if (modal) modal.hidden = true;
+}
+$("controls-btn")?.addEventListener("click", openControlsModal);
+$("controls-close")?.addEventListener("click", closeControlsModal);
+$("controls-modal")?.addEventListener("click", (ev) => {
+  if (ev.target === $("controls-modal")) closeControlsModal();
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && $("controls-modal") && !$("controls-modal").hidden) closeControlsModal();
+});
+$("controls-search")?.addEventListener("input", renderControlsList);
+for (const pill of document.querySelectorAll(".ctrl-cat-pill")) {
+  pill.addEventListener("click", () => {
+    activeCtrlCat = pill.dataset.ctrlCat || "all";
+    for (const p of document.querySelectorAll(".ctrl-cat-pill")) p.classList.toggle("active", p === pill);
+    renderControlsList();
+  });
+}
+$("controls-list")?.addEventListener("click", async (ev) => {
+  const copyBtn = ev.target.closest("button[data-ctrl-copy]");
+  const checkBtn = ev.target.closest("button[data-ctrl-check]");
+  const id = copyBtn?.dataset.ctrlCopy || checkBtn?.dataset.ctrlCheck;
+  if (!id) return;
+  const ctrl = (meta?.controls || []).find((c) => c.id === id);
+  if (!ctrl) return;
+  if (copyBtn) {
+    const clean = ctrl.id;
+    await copyText(`${clean}_F\t${ctrl.forward}\n${clean}_R\t${ctrl.reverse}`, copyBtn);
+  } else if (checkBtn) {
+    $("c-primers").value = `${ctrl.id}_F=${ctrl.forward}\n${ctrl.id}_R=${ctrl.reverse}`;
+    closeControlsModal();
+    selectTab("check");
+  }
+});
+
+// =========================================================================
+// 3. Polymerase-Aware Tm/Ta & Interactive Fin-Clip Master Mix Calculator
+// =========================================================================
+const NN_DH_DS = {
+  AA: [-7.9, -22.2], TT: [-7.9, -22.2], AT: [-7.2, -20.4], TA: [-7.2, -21.3],
+  CA: [-8.5, -22.7], TG: [-8.5, -22.7], GT: [-8.4, -22.4], AC: [-8.4, -22.4],
+  CT: [-7.8, -21.0], AG: [-7.8, -21.0], GA: [-8.2, -22.2], TC: [-8.2, -22.2],
+  CG: [-10.6, -27.2], GC: [-9.8, -24.4], GG: [-8.0, -19.9], CC: [-8.0, -19.9],
+};
+const NN_TERM = { A: [2.3, 4.1], T: [2.3, 4.1], G: [0.1, -2.8], C: [0.1, -2.8] };
+const DEFAULT_POLYMERASES = [
+  { key: "taq", short_name: "Taq / GoTaq", name: "Standard Taq / GoTaq / DreamTaq (2× Master Mix)", buffer_salt_mm: 51, primer_conc_nm: 200, tm_method: "owczarzy", ta_rule: "offset", ta_offset: -5, ta_cap: 68, init_denat_c: 95, init_denat_s: 120, denat_c: 95, denat_s: 20, anneal_s: 20, ext_c: 72, ext_s_per_kb: 60, ext_min_s: 30, final_ext_s: 300, master_mix_label: "2× GoTaq / Taq Master Mix", notes: "Routine HotSHOT fin-clip genotyping & CRISPR-STAT; leaves 3'-A overhangs." },
+  { key: "q5", short_name: "NEB Q5", name: "NEB Q5 High-Fidelity (2× Master Mix)", buffer_salt_mm: 150, primer_conc_nm: 500, tm_method: "owczarzy", ta_rule: "offset", ta_offset: 1, ta_cap: 72, init_denat_c: 98, init_denat_s: 30, denat_c: 98, denat_s: 10, anneal_s: 20, ext_c: 72, ext_s_per_kb: 25, ext_min_s: 20, final_ext_s: 120, master_mix_label: "2× Q5 High-Fidelity Master Mix", notes: "Runs ~6–8 °C hotter than Taq (high-salt Q5 buffer); ideal for Sanger/NGS & cloning." },
+  { key: "phusion", short_name: "Phusion HF", name: "Phusion High-Fidelity (HF 2× Master Mix)", buffer_salt_mm: 222, primer_conc_nm: 500, tm_method: "schildkraut", ta_rule: "phusion", ta_offset: 3, ta_cap: 72, init_denat_c: 98, init_denat_s: 30, denat_c: 98, denat_s: 10, anneal_s: 20, ext_c: 72, ext_s_per_kb: 20, ext_min_s: 15, final_ext_s: 300, master_mix_label: "2× Phusion HF Master Mix", notes: "Uses Schildkraut-Lifson high-salt Tm; add 3% DMSO for GC-rich zebrafish exons." },
+  { key: "onetaq", short_name: "NEB OneTaq", name: "NEB OneTaq (2× Standard Master Mix)", buffer_salt_mm: 51, primer_conc_nm: 200, tm_method: "owczarzy", ta_rule: "offset", ta_offset: -5, ta_cap: 68, init_denat_c: 94, init_denat_s: 30, denat_c: 94, denat_s: 20, anneal_s: 20, ext_c: 68, ext_s_per_kb: 60, ext_min_s: 30, final_ext_s: 300, master_mix_label: "2× OneTaq Standard Master Mix", notes: "68 °C extension handles AT-rich zebrafish introns cleanly; reliable on crude lysates." },
+  { key: "kapa", short_name: "KAPA2G Fast", name: "KAPA2G Fast HotStart Genotyping Mix", buffer_salt_mm: 50, primer_conc_nm: 500, tm_method: "owczarzy", ta_rule: "offset", ta_offset: -3, ta_cap: 68, init_denat_c: 95, init_denat_s: 180, denat_c: 95, denat_s: 15, anneal_s: 15, ext_c: 72, ext_s_per_kb: 15, ext_min_s: 10, final_ext_s: 60, master_mix_label: "2× KAPA2G Fast Genotyping Mix", notes: "Fast 35-cycle zebrafish fin-clip screening (~45 min total run time)." },
+];
+let activePolymerase = "taq";
+let mmState = { n: 24, vol: 20, overage: 10, tpl: 1, open: false };
+
+function getPolyList() {
+  return (meta?.polymerases && meta.polymerases.length) ? meta.polymerases : DEFAULT_POLYMERASES;
+}
+function getPolyProfile(key) {
+  const list = getPolyList();
+  return list.find((p) => p.key === key) || list[0];
+}
+function calcPolyTm(rawSeq, prof) {
+  const s = String(rawSeq || "").replace(/[^ACGTacgt]/g, "").toUpperCase();
+  if (s.length < 2) return 60.0;
+  let dH = 0, dS = 0;
+  for (let i = 0; i < s.length - 1; i++) {
+    const p = NN_DH_DS[s.slice(i, i + 2)];
+    if (p) { dH += p[0]; dS += p[1]; }
+  }
+  const t0 = NN_TERM[s[0]], t1 = NN_TERM[s[s.length - 1]];
+  if (t0) { dH += t0[0]; dS += t0[1]; }
+  if (t1) { dH += t1[0]; dS += t1[1]; }
+  const concN = prof.tm_method === "schildkraut" ? (prof.primer_conc_nm / 4) : prof.primer_conc_nm;
+  const tmRaw = (dH * 1000) / (dS + 1.987 * Math.log(concN * 1e-9)) - 273.15;
+  if (prof.tm_method === "schildkraut") {
+    return Math.round((tmRaw + 16.6 * Math.log10(prof.buffer_salt_mm / 1000)) * 10) / 10;
+  }
+  let gc = 0;
+  for (const ch of s) if (ch === "G" || ch === "C") gc++;
+  const fgc = gc / s.length;
+  const lnS = Math.log(prof.buffer_salt_mm / 1000);
+  const corr = (4.29e-5 * fgc - 3.95e-5) * lnS + 9.40e-6 * lnS * lnS;
+  return Math.round((1 / (1 / (tmRaw + 273.15) + corr) - 273.15) * 10) / 10;
+}
+
+function calcPairPolyProfile(pair, polyKey) {
+  const prof = getPolyProfile(polyKey);
+  // Use annealing sequence (strip lowercase 5' tails!) for accurate polymerase Tm
+  const fBind = (pair.forward || "").replace(/[^A-Z]/g, "") || (pair.forward_ordered || "").toUpperCase();
+  const rBind = (pair.reverse || "").replace(/[^A-Z]/g, "") || (pair.reverse_ordered || "").toUpperCase();
+  const tmF = calcPolyTm(fBind, prof);
+  const tmR = calcPolyTm(rBind, prof);
+  const minTm = Math.min(tmF, tmR);
+  let ta = prof.ta_rule === "phusion" ? (0.93 * minTm + 7.5) : (minTm + prof.ta_offset);
+  ta = Math.max(48, Math.min(prof.ta_cap, Math.round(ta * 10) / 10));
+  const prod = Math.max(100, Number(pair.product_size) || 300);
+  const extS = Math.max(prof.ext_min_s, Math.ceil((prod / 1000) * prof.ext_s_per_kb));
+  return { prof, tmF, tmR, ta, extS };
+}
+
+function computeMasterMixRows(prof, isFluor) {
+  const n = Math.max(1, Number(mmState.n) || 24);
+  const rxn = Math.max(5, Number(mmState.vol) || 20);
+  const over = Math.max(0, Number(mmState.overage) || 10);
+  const tpl = Math.min(Math.max(0.5, Number(mmState.tpl) || 1), rxn * 0.25);
+  const mult = n * (1 + over / 100);
+  const mmPer = +(rxn * 0.5).toFixed(2);
+  const rows = [{ label: prof.master_mix_label, per: mmPer, tot: +(mmPer * mult).toFixed(1) }];
+  let used = mmPer + tpl;
+  if (isFluor) {
+    const fPer = +(rxn * 0.01).toFixed(2);
+    const rPer = +(rxn * 0.04).toFixed(2);
+    const famPer = +(rxn * 0.04).toFixed(2);
+    rows.push({ label: "M13-tailed Forward primer (10 µM → 0.1 µM)", per: fPer, tot: +(fPer * mult).toFixed(1) });
+    rows.push({ label: "PIG-tailed Reverse primer (10 µM → 0.4 µM)", per: rPer, tot: +(rPer * mult).toFixed(1) });
+    rows.push({ label: "Universal 6-FAM M13 primer (10 µM → 0.4 µM)", per: famPer, tot: +(famPer * mult).toFixed(1) });
+    used += fPer + rPer + famPer;
+  } else {
+    const pPer = +(rxn * 0.05).toFixed(2);
+    rows.push({ label: "Forward primer (10 µM → 0.5 µM)", per: pPer, tot: +(pPer * mult).toFixed(1) });
+    rows.push({ label: "Reverse primer (10 µM → 0.5 µM)", per: pPer, tot: +(pPer * mult).toFixed(1) });
+    used += 2 * pPer;
+  }
+  const h2o = +Math.max(0, rxn - used).toFixed(2);
+  const aliq = +(rxn - tpl).toFixed(2);
+  rows.push({ label: "Nuclease-free H₂O", per: h2o, tot: +(h2o * mult).toFixed(1) });
+  rows.push({ label: "Aliquot Master Mix per well", per: aliq, tot: +(aliq * mult).toFixed(1), cls: "sub-row" });
+  rows.push({ label: "+ HotSHOT fin-clip lysate (per well)", per: tpl, tot: +(tpl * n).toFixed(1), cls: "tpl-row" });
+  return { n, rxn, over, mult: +mult.toFixed(1), rows };
+}
+
+function renderPolymeraseBench(r) {
+  const pair = r.pairs?.[activePairIdx] || r.pairs?.[0];
+  if (!pair) return "";
+  const calc = calcPairPolyProfile(pair, activePolymerase);
+  const isFluor = (r.viz?.tails === "fluorescent") || (r.pcr_setup?.scheme === "fluorescent");
+  const mm = computeMasterMixRows(calc.prof, isFluor);
+  const pills = getPolyList().map((p) =>
+    `<button type="button" class="poly-pill${p.key === activePolymerase ? " active" : ""}" data-poly="${esc(p.key)}">${esc(p.short_name)}</button>`
+  ).join("");
+  return `<div class="poly-bench" id="poly-bench-card">
+    <div class="poly-top">
+      <strong>Polymerase-Aware T<sub>m</sub> &amp; Bench Cycling (${esc(pair.name)})</strong>
+      <div class="poly-pills" role="group" aria-label="PCR Polymerase">${pills}</div>
+    </div>
+    <div class="poly-readout">
+      <span class="poly-ta-big">T<sub>a</sub> = ${esc(calc.ta)} °C</span>
+      <span class="poly-tm-meta">F T<sub>m</sub>: ${esc(calc.tmF)}°C · R T<sub>m</sub>: ${esc(calc.tmR)}°C</span>
+      <span><strong>Cycling (35×):</strong> ${calc.prof.denat_c}°C ${calc.prof.denat_s}s → ${calc.ta}°C ${calc.prof.anneal_s}s → ${calc.prof.ext_c}°C ${calc.extS}s</span>
+      <span><strong>Init:</strong> ${calc.prof.init_denat_c}°C ${calc.prof.init_denat_s}s</span>
+    </div>
+    <div class="poly-note">${esc(calc.prof.notes)}</div>
+    <details class="mm-details" id="mm-details"${mmState.open ? " open" : ""}>
+      <summary><span>Interactive Fin-Clip Master Mix Calculator (${mm.n} rxns × ${mm.rxn} µL · +${mm.over}% overage = ${mm.mult}×)</span><span>▾</span></summary>
+      <div class="mm-controls">
+        <div><label for="mm-n">Fin clips (# rxns)</label><input type="number" id="mm-n" min="1" max="384" value="${mm.n}"></div>
+        <div><label for="mm-vol">Rxn volume (µL)</label><select id="mm-vol">${[10, 12.5, 20, 25].map((v) => `<option value="${v}"${v === mm.rxn ? " selected" : ""}>${v} µL</option>`).join("")}</select></div>
+        <div><label for="mm-over">Overage (%)</label><select id="mm-over">${[0, 10, 15, 20].map((v) => `<option value="${v}"${v === mm.over ? " selected" : ""}>+${v}%</option>`).join("")}</select></div>
+        <div><label for="mm-tpl">DNA lysate (µL)</label><select id="mm-tpl">${[1, 1.5, 2].map((v) => `<option value="${v}"${v === Number(mmState.tpl) ? " selected" : ""}>${v} µL</option>`).join("")}</select></div>
+      </div>
+      <table class="mm-table">
+        <thead><tr><th>Component</th><th style="text-align:right">1× (µL)</th><th style="text-align:right">Master Mix (${mm.mult}×) (µL)</th></tr></thead>
+        <tbody>${mm.rows.map((row) => `<tr class="${row.cls || ""}"><td>${esc(row.label)}</td><td class="num">${row.per.toFixed(2)}</td><td class="num">${row.tot.toFixed(1)}</td></tr>`).join("")}</tbody>
+      </table>
+      <div class="mm-foot">
+        <span>HotSHOT fin-clip lysis: 50 µL 50 mM NaOH @ 95 °C 20 min + 5 µL 1 M Tris-HCl pH 8.0.</span>
+        <button type="button" class="copy-oligo" id="mm-copy-btn">Copy Recipe</button>
+      </div>
+    </details>
+  </div>`;
+}
+
+// =========================================================================
+// 4. GeneWeld / HDR Donor & In-Frame Homology Arm Card Renderer
+// =========================================================================
+function colorDonorOligo(o) {
+  if (o.overhang && o.overhang.startsWith("/")) {
+    return `<span class="d-ovh">${esc(o.overhang)}</span><span class="d-arm">${esc(o.arm)}</span><span class="d-pad">${esc(o.padding || "")}</span><span>${esc(o.sequence.slice((o.arm + (o.padding || "")).length))}</span>`;
+  }
+  if (!o.overhang && !o.spacer) {
+    return `<span class="d-arm">${esc(o.sequence)}</span>`;
+  }
+  const ovh = o.overhang ? `<span class="d-ovh">${esc(o.overhang)}</span>` : "";
+  if (o.role.includes("5' HA Top")) {
+    return `${ovh}<span class="d-spc">${esc(o.spacer)}</span><span class="d-arm">${esc(o.arm)}</span><span class="d-pad">${esc(o.padding || "")}</span>`;
+  }
+  if (o.role.includes("5' HA Bottom")) {
+    return `${ovh}<span class="d-pad">${esc(o.padding || "")}</span><span class="d-arm">${esc(o.arm)}</span><span class="d-spc">${esc(o.spacer)}</span>`;
+  }
+  if (o.role.includes("3' HA Top")) {
+    return `${ovh}<span class="d-arm">${esc(o.arm)}</span><span class="d-spc">${esc(o.spacer)}</span>`;
+  }
+  if (o.role.includes("3' HA Bottom")) {
+    return `${ovh}<span class="d-spc">${esc(o.spacer)}</span><span class="d-arm">${esc(o.arm)}</span>`;
+  }
+  return esc(o.sequence);
+}
+
+function renderDonorCard(r) {
+  const d = r.donor;
+  if (!d || !d.oligos?.length) return "";
+  const seriesLbl = d.vector_series === "pgtag"
+    ? "GeneWeld pGTag Cloning Oligos (BfuAI / BspQI)"
+    : d.vector_series === "pcr-dsdna"
+      ? "Cloning-Free 5′-AmC6 PCR-Tagging Primers"
+      : "ssODN HDR Ultramer Donor";
+  const siteOk = !(d.site_conflicts_5p?.length || d.site_conflicts_3p?.length);
+  const siteBadge = d.vector_series === "pgtag"
+    ? (siteOk
+        ? `<span class="pill" style="background:var(--ok-soft);color:var(--ok);border-color:var(--ok)">✓ No internal BfuAI / BspQI sites</span>`
+        : `<span class="pill" style="background:var(--red-soft);color:var(--red);border-color:var(--red-border)">⚠ Internal cloning site detected</span>`)
+    : "";
+  const frameCls = d.has_premature_stop ? "donor-frame stop-warn" : "donor-frame";
+  const rowsHtml = d.oligos.map((o) => {
+    const orderSeq = (o.overhang && o.overhang.startsWith("/") ? o.overhang : "") + o.sequence.toUpperCase();
+    return `<div class="donor-oligo">
+      <div><div class="d-role">${esc(o.role)}</div><div class="ctrl-meta">${esc(o.length)} nt · GC ${esc(o.gc_pct)}%</div></div>
+      <div class="d-seq">5′-${colorDonorOligo(o)}-3′</div>
+      <button type="button" class="copy-oligo" data-copy-seq="${esc(orderSeq)}">Copy</button>
+    </div>`;
+  }).join("");
+  return `<div class="donor-card">
+    <div class="donor-head">
+      <h3>${esc(seriesLbl)} — ${esc(d.arm_length)} bp arms (cut @ ${esc(d.cut_pos_1based)} bp · ${esc(d.gene_strand)} strand · +${esc(d.frame_padding)} nt pad)</h3>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        ${siteBadge}
+        ${r.donor_idt_plate ? `<button type="button" class="copy-oligo" data-dl="donor-idt">Download Donor IDT Plate</button>` : ""}
+      </div>
+    </div>
+    <div class="${frameCls}">
+      <span><strong>In-frame 5′ Junction Translation:</strong> ${esc(d.junction_protein)}${d.has_premature_stop ? " ⚠ STOP CODON (*)" : " ✓"}</span>
+      <span style="color:var(--ink-soft)">${esc(d.junction_dna)}</span>
+    </div>
+    ${d.ssodn_pam_status ? `<div class="msg info" style="margin:0 0 8px">${esc(d.ssodn_pam_status)}</div>` : ""}
+    <div class="donor-oligo-list">${rowsHtml}</div>
+    <div class="donor-legend">
+      <span><span class="d-ovh">■</span> Vector overhang / mod</span>
+      <span><span class="d-spc">■</span> 3-bp non-homologous spacer</span>
+      <span><span class="d-arm">■</span> Genomic homology arm (${esc(d.arm_length)} bp)</span>
+      ${d.padding_bases ? `<span><span class="d-pad">■</span> Frame pad (${esc(d.padding_bases)})</span>` : ""}
+    </div>
+  </div>`;
+}
 
 // =========================================================================
 // Rendering helpers (all HTML-escaped; colours hex-validated)
@@ -3425,7 +4209,8 @@ function render(r) {
   if (r.stats?.masked_variant_positions) statBits.push(`${r.stats.masked_variant_positions} variant bp masked`);
   const titleName = r.stats?.template || r.mode || "Design";
 
-  const hasOrder = !!(r.order_sheet || r.idt_plate);
+  const hasOrder = !!(r.order_sheet || r.idt_plate || r.donor_idt_plate);
+  const hasCrispresso = !!(r.crispresso_batch || r.crispresso_sheet);
   const parts = [];
   parts.push(`<div class="res-header">
     <div class="res-title">
@@ -3436,7 +4221,8 @@ function render(r) {
       <button class="primary" data-dl="copy">Copy Uppercase Primers</button>
       <button data-dl="tsv">TSV</button>
       ${r.idt_plate ? `<button data-dl="idt">IDT 96-Well Plate</button>` : ""}
-      ${r.crispresso_sheet ? `<button data-dl="crispresso">CRISPResso2</button>` : ""}
+      ${r.genbank ? `<button data-dl="genbank" title="Annotated SnapGene / Benchling / ApE GenBank file">GenBank (.gb)</button>` : ""}
+      ${hasCrispresso ? `<button data-dl="crispresso" title="Official CRISPRessoBatch --batch_settings TSV">CRISPResso2 Batch</button>` : ""}
       ${r.order_sheet ? `<button data-dl="order">${r.mode === "hcr" ? "IDT oPool TSV" : "Order Sheet"}</button>` : ""}
       <button data-dl="json">JSON</button>
       <button data-dl="print" title="Open 1-page printable wet-lab protocol card">Print Protocol</button>
@@ -3458,6 +4244,9 @@ function render(r) {
   }
 
   if (activeResultView === "order" && hasOrder) {
+    if (r.donor_idt_plate) {
+      parts.push(`<h2 class="sec">GeneWeld / HDR Donor Oligos — IDT Plate</h2><pre class="report">${esc(r.donor_idt_plate)}</pre>`);
+    }
     if (r.order_sheet) {
       parts.push(`<h2 class="sec">${r.mode === "hcr" ? "IDT oPool order sheet" : "Order sheet"} — ${esc(r.order_scheme || "")}</h2><pre class="report">${esc(r.order_sheet)}</pre>`);
       for (const n of r.order_notes || []) parts.push(`<div class="msg info" style="margin-top:8px">${esc(n)}</div>`);
@@ -3483,15 +4272,12 @@ function render(r) {
     parts.push(`<div class="${cls}">${mapSvg}${prevSvg}</div>`);
   }
 
-  if (r.pcr_setup) {
-    const ps = r.pcr_setup;
-    parts.push(`<div class="setupbox">
-      <strong>Bench PCR Setup</strong>
-      <span class="ta">Taq Ta ≈ ${esc(ps.ta_taq_c)}°C (${esc(ps.extension_taq_s)}s ext)</span>
-      <span class="ta">Q5 Ta ≈ ${esc(ps.ta_q5_c)}°C (${esc(ps.extension_q5_s)}s ext)</span>
-      <span class="ta">Phusion Ta ≈ ${esc(ps.ta_phusion_c)}°C</span>
-      ${ps.primer_mix ? `<span style="color:var(--ink-soft)">${esc(ps.primer_mix)}</span>` : ""}
-    </div>`);
+  if (r.donor) {
+    parts.push(renderDonorCard(r));
+  }
+
+  if (r.pairs?.length) {
+    parts.push(renderPolymeraseBench(r));
   }
 
   if (r.pairs?.length) {
@@ -3526,52 +4312,50 @@ function buildPrintProtocol(r) {
   const titleName = r.stats?.template || r.mode || "Design";
   const mapSvg = renderLocusMap(r, activePairIdx);
   const prevSvg = renderAssayPreview(r, activePairIdx);
-  const isFluor = ps.scheme === "fluorescent";
-  const mixRows = isFluor
-    ? [
-        ["2× PCR Master Mix (Taq)", "10.0 µL", "1×"],
-        ["M13F-tailed Forward (10 µM)", "0.16 µL", "0.08 µM (1×)"],
-        ["6-FAM-M13F Universal (10 µM)", "0.64 µL", "0.32 µM (4×)"],
-        ["Pig-tailed Reverse (10 µM)", "0.64 µL", "0.32 µM (4×)"],
-        ["Zebrafish genomic DNA (20–50 ng)", "1.0 µL", "1–2.5 ng/µL"],
-        ["Nuclease-free H₂O", "7.56 µL", "to 20.0 µL"],
-      ]
-    : [
-        ["2× PCR Master Mix (Taq / Q5 / Phusion)", "10.0 µL", "1×"],
-        ["Forward Primer (10 µM)", "1.0 µL", "0.5 µM"],
-        ["Reverse Primer (10 µM)", "1.0 µL", "0.5 µM"],
-        ["Template DNA / cDNA", "1.0 µL", "10–50 ng"],
-        ["Nuclease-free H₂O", "7.0 µL", "to 20.0 µL"],
-      ];
+  const isFluor = (r.viz?.tails === "fluorescent") || (ps.scheme === "fluorescent");
+  const calc = pair ? calcPairPolyProfile(pair, activePolymerase) : null;
+  const mm = calc ? computeMasterMixRows(calc.prof, isFluor) : null;
+
+  const donorTable = r.donor?.oligos?.length ? `
+    <h2>GeneWeld / HDR Donor Oligos (${esc(r.donor.arm_length)} bp arms · +${esc(r.donor.frame_padding)} nt pad · ${esc(r.donor.junction_protein)})</h2>
+    <table>
+      <thead><tr><th>Oligo</th><th>5′→3′ Order Sequence (UPPERCASE)</th><th>Len</th><th>GC</th></tr></thead>
+      <tbody>${r.donor.oligos.map((o) => {
+        const ord = (o.overhang && o.overhang.startsWith("/") ? o.overhang : "") + o.sequence.toUpperCase();
+        return `<tr><td><strong>${esc(o.role)}</strong></td><td class="mono">${esc(ord)}</td><td>${esc(o.length)} nt</td><td>${esc(o.gc_pct)}%</td></tr>`;
+      }).join("")}</tbody>
+    </table>` : "";
+
   const oligoTable = pair ? `
     <h2>Selected Primer Pair — ${esc(pair.name)} (${esc(pair.product_size)} bp${r.viz?.tail_shift ? ` + ${esc(r.viz.tail_shift)} bp tail` : ""})</h2>
     <table>
-      <thead><tr><th>Oligo</th><th>5′→3′ Order Sequence (UPPERCASE)</th><th>Len</th><th>Tm</th><th>GC</th><th>Pos</th></tr></thead>
+      <thead><tr><th>Oligo</th><th>5′→3′ Order Sequence (UPPERCASE)</th><th>Len</th><th>${esc(calc ? calc.prof.short_name : "SantaLucia")} Tm</th><th>GC</th><th>Pos</th></tr></thead>
       <tbody>
-        <tr><td><strong>${esc(pair.name)}_F</strong>${pair.forward_tail ? ` (+${esc(pair.forward_tail)})` : ""}</td><td class="mono">${esc(pair.forward_ordered || pair.forward.toUpperCase())}</td><td>${esc(pair.forward_len)} nt</td><td>${esc(pair.forward_tm)}°C</td><td>${esc(pair.forward_gc)}%</td><td>${esc(pair.forward_pos)}</td></tr>
-        <tr><td><strong>${esc(pair.name)}_R</strong>${pair.reverse_tail ? ` (+${esc(pair.reverse_tail)})` : ""}</td><td class="mono">${esc(pair.reverse_ordered || pair.reverse.toUpperCase())}</td><td>${esc(pair.reverse_len)} nt</td><td>${esc(pair.reverse_tm)}°C</td><td>${esc(pair.reverse_gc)}%</td><td>${esc(pair.reverse_pos)}</td></tr>
+        <tr><td><strong>${esc(pair.name)}_F</strong>${pair.forward_tail ? ` (+${esc(pair.forward_tail)})` : ""}</td><td class="mono">${esc(pair.forward_ordered || pair.forward.toUpperCase())}</td><td>${esc(pair.forward_len)} nt</td><td>${esc(calc ? calc.tmF : pair.forward_tm)}°C</td><td>${esc(pair.forward_gc)}%</td><td>${esc(pair.forward_pos)}</td></tr>
+        <tr><td><strong>${esc(pair.name)}_R</strong>${pair.reverse_tail ? ` (+${esc(pair.reverse_tail)})` : ""}</td><td class="mono">${esc(pair.reverse_ordered || pair.reverse.toUpperCase())}</td><td>${esc(pair.reverse_len)} nt</td><td>${esc(calc ? calc.tmR : pair.reverse_tm)}°C</td><td>${esc(pair.reverse_gc)}%</td><td>${esc(pair.reverse_pos)}</td></tr>
       </tbody>
     </table>` : "";
-  const setupHtml = ps.ta_taq_c ? `
-    <h2>20 µL Bench Reaction Mix &amp; Cycling</h2>
+
+  const setupHtml = (calc && mm) ? `
+    <h2>${esc(calc.prof.name)} — ${mm.n} Fin-Clip Reactions (${mm.rxn} µL each · +${mm.over}% = ${mm.mult}×)</h2>
     <table>
-      <thead><tr><th>Component</th><th>Volume (1×)</th><th>Final Conc.</th></tr></thead>
-      <tbody>${mixRows.map((x) => `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}</tbody>
+      <thead><tr><th>Component</th><th>1× (µL)</th><th>Master Mix (${mm.mult}×) (µL)</th></tr></thead>
+      <tbody>${mm.rows.map((row) => `<tr><td>${esc(row.label)}</td><td>${row.per.toFixed(2)}</td><td><strong>${row.tot.toFixed(1)}</strong></td></tr>`).join("")}</tbody>
     </table>
     <table>
-      <thead><tr><th>Polymerase</th><th>Annealing (Ta)</th><th>Extension (72°C)</th><th>Notes</th></tr></thead>
+      <thead><tr><th>Initial Denat</th><th>Denaturation (35×)</th><th>Annealing (35×)</th><th>Extension (35×)</th><th>Final Ext</th></tr></thead>
       <tbody>
-        <tr><td>Standard Taq</td><td><strong>${esc(ps.ta_taq_c)}°C</strong> (30s)</td><td>${esc(ps.extension_taq_s)}s</td><td>35 cycles · 95°C 3m initial</td></tr>
-        <tr><td>NEB Q5 High-Fidelity</td><td><strong>${esc(ps.ta_q5_c)}°C</strong> (20s)</td><td>${esc(ps.extension_q5_s)}s</td><td>32–35 cycles · 98°C 30s initial</td></tr>
-        <tr><td>Phusion</td><td><strong>${esc(ps.ta_phusion_c)}°C</strong> (20s)</td><td>${esc(ps.extension_q5_s)}s</td><td>${esc(ps.primer_mix || "")}</td></tr>
+        <tr><td>${calc.prof.init_denat_c}°C (${calc.prof.init_denat_s}s)</td><td>${calc.prof.denat_c}°C (${calc.prof.denat_s}s)</td><td><strong>${calc.ta}°C</strong> (${calc.prof.anneal_s}s)</td><td>${calc.prof.ext_c}°C (${calc.extS}s)</td><td>${calc.prof.ext_c}°C (${calc.prof.final_ext_s}s)</td></tr>
       </tbody>
     </table>` : "";
+
   sheet.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1.5px solid #164E9B;padding-bottom:6px;margin-bottom:8px;">
       <img src="./logo.png" alt="danioprime" style="height:28px;width:auto;">
       <h1 style="margin:0;font-size:15pt;">Bench Protocol — ${esc(titleName)}</h1>
     </div>
-    <p class="ps-meta">Assay: ${esc(r.mode)} · Generated ${esc(new Date().toLocaleString())} · danioprime.cloud.run</p>
+    <p class="ps-meta">Assay: ${esc(r.mode)} · Polymerase: ${esc(calc ? calc.prof.short_name : "Taq")} · Generated ${esc(new Date().toLocaleString())} · danioprime.cloud.run</p>
+    ${donorTable}
     ${oligoTable}
     ${(mapSvg || prevSvg) ? `<div class="ps-viz">${mapSvg}${prevSvg}</div>` : ""}
     ${setupHtml}
@@ -3687,6 +4471,13 @@ document.addEventListener("click", async (ev) => {
     return;
   }
 
+  const copySeq = ev.target.closest("button[data-copy-seq]");
+  if (copySeq) {
+    ev.stopPropagation();
+    await copyText(copySeq.dataset.copySeq || "", copySeq, "donor_oligo.txt");
+    return;
+  }
+
   const copyAmp = ev.target.closest("button[data-copy-amp]");
   if (copyAmp) {
     ev.stopPropagation();
@@ -3726,12 +4517,14 @@ document.addEventListener("click", async (ev) => {
   const lastResult = tabResults[currentRunMode()];
   if (dl && lastResult) {
     const kind = dl.dataset.dl;
-    const stamp = lastResult.mode || "danioprime";
+    const stamp = lastResult.stats?.template || lastResult.mode || "danioprime";
     if (kind === "tsv") download(`${stamp}_primers.tsv`, lastResult.tsv, "text/tab-separated-values");
     if (kind === "json") download(`${stamp}_result.json`, lastResult.json, "application/json");
     if (kind === "order") download(`${stamp}_order.tsv`, lastResult.order_sheet, "text/tab-separated-values");
     if (kind === "idt") download(`${stamp}_idt_plate.tsv`, lastResult.idt_plate, "text/tab-separated-values");
-    if (kind === "crispresso") download(`${stamp}_crispresso2.tsv`, lastResult.crispresso_sheet, "text/tab-separated-values");
+    if (kind === "donor-idt") download(`${stamp}_donor_idt_plate.tsv`, lastResult.donor_idt_plate, "text/tab-separated-values");
+    if (kind === "genbank") download(`${stamp}.gb`, lastResult.genbank, "chemical/x-genbank");
+    if (kind === "crispresso") download(`${stamp}_crispresso2_batch.tsv`, lastResult.crispresso_batch || lastResult.crispresso_sheet, "text/tab-separated-values");
     if (kind === "print") {
       buildPrintProtocol(lastResult);
       window.print();
@@ -3745,12 +4538,65 @@ document.addEventListener("click", async (ev) => {
     return;
   }
 
+  const polyBtn = ev.target.closest("button[data-poly]");
+  if (polyBtn) {
+    activePolymerase = polyBtn.dataset.poly || "taq";
+    const cur = tabResults[currentRunMode()];
+    const card = $("poly-bench-card");
+    if (cur && card) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = renderPolymeraseBench(cur);
+      if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
+    }
+    return;
+  }
+
+  const mmCopy = ev.target.closest("#mm-copy-btn");
+  if (mmCopy) {
+    const cur = tabResults[currentRunMode()];
+    const pair = cur?.pairs?.[activePairIdx] || cur?.pairs?.[0];
+    if (cur && pair) {
+      const calc = calcPairPolyProfile(pair, activePolymerase);
+      const isFluor = (cur.viz?.tails === "fluorescent") || (cur.pcr_setup?.scheme === "fluorescent");
+      const mm = computeMasterMixRows(calc.prof, isFluor);
+      const lines = [
+        `# ${calc.prof.name} — ${pair.name} (${pair.product_size} bp)`,
+        `# Ta = ${calc.ta} C (F Tm ${calc.tmF} C / R Tm ${calc.tmR} C) | 35x: ${calc.prof.denat_c}C ${calc.prof.denat_s}s -> ${calc.ta}C ${calc.prof.anneal_s}s -> ${calc.prof.ext_c}C ${calc.extS}s`,
+        `# ${mm.n} fin clips x ${mm.rxn} uL (+${mm.over}% overage = ${mm.mult}x)`,
+        "Component\t1x (uL)\tMaster Mix (uL)",
+        ...mm.rows.map((r) => `${r.label}\t${r.per.toFixed(2)}\t${r.tot.toFixed(1)}`),
+      ];
+      await copyText(lines.join("\n"), mmCopy);
+    }
+    return;
+  }
+
   const demo = ev.target.closest("button[data-demo]");
   if (demo) return loadDemo(demo.dataset.demo, demo);
 
   const tab = ev.target.closest("nav.modes button");
   if (tab) selectTab(tab.dataset.tab);
 });
+
+// Live Master Mix Calculator input updates (zero backend round-trips)
+function refreshPolyBenchOnly() {
+  const cur = tabResults[currentRunMode()];
+  const card = $("poly-bench-card");
+  if (!cur || !card) return;
+  const tmp = document.createElement("div");
+  tmp.innerHTML = renderPolymeraseBench(cur);
+  if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
+}
+out.addEventListener("change", (ev) => {
+  const id = ev.target?.id;
+  if (id === "mm-n") { mmState.n = Math.max(1, Math.min(384, parseInt(ev.target.value || "24", 10))); mmState.open = true; refreshPolyBenchOnly(); }
+  else if (id === "mm-vol") { mmState.vol = parseFloat(ev.target.value || "20"); mmState.open = true; refreshPolyBenchOnly(); }
+  else if (id === "mm-over") { mmState.overage = parseFloat(ev.target.value || "10"); mmState.open = true; refreshPolyBenchOnly(); }
+  else if (id === "mm-tpl") { mmState.tpl = parseFloat(ev.target.value || "1"); mmState.open = true; refreshPolyBenchOnly(); }
+});
+out.addEventListener("toggle", (ev) => {
+  if (ev.target?.id === "mm-details") mmState.open = !!ev.target.open;
+}, true);
 
 // =========================================================================
 // Left Vertical Assay Rail + Sub-Tabs + Hash Navigation
@@ -3918,32 +4764,92 @@ async function loadDemo(mode, btn) {
       syncStrainChips();
       updateBadges();
     } else if (mode === "dcaps") {
-      $("d-template").value = await fetchExample("kars1_locus.fa");
+      const choice = $("d-example-sel")?.value || "mitfa_w2";
+      let note = "";
+      if (choice === "slc24a5_b1") {
+        $("d-template").value = await fetchExample("slc24a5_b1_locus.fa");
+        $("d-pos").value = 800;
+        $("d-base").value = "T";
+        note = "✓ Loaded Lamason et al. (2005) slc24a5 golden (b1) Y208* G>T (+ strand) on GRCz12tu chr18";
+      } else if (choice === "kars1") {
+        $("d-template").value = await fetchExample("kars1_locus.fa");
+        $("d-pos").value = 633;
+        $("d-base").value = "G";
+        note = "✓ Loaded real Danio rerio kars1 Exon 4 (GRCz12tu chr7) · variant at pos 633";
+      } else {
+        $("d-template").value = await fetchExample("mitfa_w2_locus.fa");
+        $("d-pos").value = 800;
+        $("d-base").value = "T";
+        note = "✓ Loaded Lister et al. (1999) mitfa nacre/casper (w2) Q113* C>T on GRCz12tu chr6 · natural DraI CAPS site";
+      }
       $("d-avoid").value = "";
-      $("d-pos").value = 633;
-      $("d-base").value = "G";
       $("d-preset").value = "genotyping-gel";
       setModeOverrides("dcaps", { min_product_size: 150, max_product_size: 450 });
+      const dn = $("d-example-note");
+      if (dn) { dn.textContent = note; dn.hidden = !note; }
     } else if (mode === "arms") {
-      $("a-template").value = await fetchExample("kars1_locus.fa");
+      const choice = $("a-example-sel")?.value || "mitfa_w2";
+      let note = "";
+      if (choice === "kars1") {
+        $("a-template").value = await fetchExample("kars1_locus.fa");
+        $("a-pos").value = 633;
+        $("a-base").value = "G";
+        note = "✓ Loaded real Danio rerio kars1 Exon 4 (GRCz12tu chr7) · variant at pos 633";
+      } else {
+        $("a-template").value = await fetchExample("mitfa_w2_locus.fa");
+        $("a-pos").value = 800;
+        $("a-base").value = "T";
+        note = "✓ Loaded Lister et al. (1999) mitfa nacre/casper (w2) Q113* C>T on GRCz12tu chr6 · enzyme-free 4-primer ARMS";
+      }
       $("a-avoid").value = "";
-      $("a-pos").value = 633;
-      $("a-base").value = "G";
       $("a-preset").value = "genotyping-gel";
       setModeOverrides("arms", { max_product_size: 600 });
+      const an = $("a-example-note");
+      if (an) { an.textContent = note; an.hidden = !note; }
     } else if (mode === "insitu") {
-      $("i-template").value = await fetchExample("kars1_transcript.fa");
-      $("i-avoid").value = "";
+      const choice = $("i-example-sel")?.value || "sox9a_vs_sox9b";
+      let note = "";
+      if (choice === "kars1") {
+        $("i-template").value = await fetchExample("kars1_transcript.fa");
+        $("i-avoid").value = "";
+        note = "✓ Loaded real Danio rerio kars1-201 spliced cDNA (ENSDART00000162553)";
+      } else {
+        const [a, b] = await Promise.all([
+          fetchExample("sox9a_transcript.fa"),
+          fetchExample("sox9b_transcript.fa"),
+        ]);
+        $("i-template").value = a;
+        $("i-avoid").value = b;
+        note = "✓ Loaded real 3R ohnolog pair: sox9a (ENSDART00000005676) vs sox9b Avoid-Panel (ENSDART00000064500)";
+      }
       $("i-scheme").value = "riboprobe-dual-t7-sp6";
       $("i-scheme").dispatchEvent(new Event("change"));
       $("i-preset").value = "insitu-probe";
       setModeOverrides("insitu", { min_product_size: 400, opt_product_size: 500, max_product_size: 700 });
+      const inote = $("i-example-note");
+      if (inote) { inote.textContent = note; inote.hidden = !note; }
     } else if (mode === "hcr") {
-      $("h-template").value = await fetchExample("kars1_transcript.fa");
-      $("h-avoid").value = "";
+      const choice = $("h-example-sel")?.value || "sox9a_vs_sox9b";
+      let note = "";
+      if (choice === "kars1") {
+        $("h-template").value = await fetchExample("kars1_transcript.fa");
+        $("h-avoid").value = "";
+        $("h-pool").value = "kars1_B1";
+        note = "✓ Loaded real Danio rerio kars1-201 spliced cDNA (ENSDART00000162553)";
+      } else {
+        const [a, b] = await Promise.all([
+          fetchExample("sox9a_transcript.fa"),
+          fetchExample("sox9b_transcript.fa"),
+        ]);
+        $("h-template").value = a;
+        $("h-avoid").value = b;
+        $("h-pool").value = "sox9a_B1";
+        note = "✓ Loaded real 3R ohnolog pair: sox9a (ENSDART00000005676) screened against sox9b (ENSDART00000064500)";
+      }
       $("h-amp").value = "B1";
       $("h-max").value = 15;
-      $("h-pool").value = "kars1_B1";
+      const hnote = $("h-example-note");
+      if (hnote) { hnote.textContent = note; hnote.hidden = !note; }
     } else if (mode === "qpcr") {
       $("q-template").value = await fetchExample("kars1_transcript.fa");
       $("q-avoid").value = "";
@@ -3981,6 +4887,9 @@ async function loadDemo(mode, btn) {
       $("j-cassette").value = cas;
       $("j-harm").value = harm;
       $("j-insert").value = 1100;
+      if ($("j-donor-series")) $("j-donor-series").value = "pgtag";
+      if ($("j-frame-pad")) $("j-frame-pad").value = "0";
+      if ($("j-gene-strand")) $("j-gene-strand").value = "+";
       $("j-preset").value = "genotyping-gel";
       $("j-sgrna").value = sgrna;
       scanSgRNA("junction");
@@ -3990,13 +4899,13 @@ async function loadDemo(mode, btn) {
         jn.hidden = false;
       }
     } else if (mode === "multiplex") {
-      const [k, m, a] = await Promise.all([
+      const [k, t, a] = await Promise.all([
         fetchExample("kars1_locus.fa"),
-        fetchExample("myo7aa_locus.fa"),
-        fetchExample("demogenea_locus.fa"),
+        fetchExample("tyr_exon4_locus.fa"),
+        fetchExample("aqp1a1_exon1_locus.fa"),
       ]);
-      $("m-template").value = `${k.trim()}\n\n${m.trim()}\n\n${a.trim()}\n`;
-      $("m-targets").value = "kars1_locus:550-715\nmyo7aa_locus:591-767\ndemogenea_locus:1700-1800";
+      $("m-template").value = `${k.trim()}\n\n${t.trim()}\n\n${a.trim()}\n`;
+      $("m-targets").value = "kars1_locus:550-715\ntyr_exon4_locus:1050-1150\naqp1a1_exon1_locus:1050-1150";
       $("m-tails").value = "fluorescent";
       $("m-preset").value = "genotyping-fluorescent";
     } else if (mode === "migrate") {
@@ -4006,12 +4915,12 @@ async function loadDemo(mode, btn) {
         "kars1_ex4_valid\tGGTGACCACTGACTCTAAATG\tTTAGGGGATAGAGAAAGGGG\t343\n" +
         "kars1_ex4_broken\tACGTACGTACGTACGTACGT\tTGCATGCATGCATGCATGCA\t260";
     } else if (mode === "batch") {
-      const [k, m, a] = await Promise.all([
+      const [k, t, m] = await Promise.all([
         fetchExample("kars1_locus.fa"),
-        fetchExample("myo7aa_locus.fa"),
-        fetchExample("demogenea_locus.fa"),
+        fetchExample("tyr_exon4_locus.fa"),
+        fetchExample("mitfa_w2_locus.fa"),
       ]);
-      $("b-template").value = `${k.trim()}\n\n${m.trim()}\n\n${a.trim()}\n`;
+      $("b-template").value = `${k.trim()}\n\n${t.trim()}\n\n${m.trim()}\n`;
       $("b-preset").value = "genotyping-gel";
     } else {
       $("c-primers").value = "kars1_ex4_F=GGTGACCACTGACTCTAAATG\nkars1_ex4_R=TTAGGGGATAGAGAAAGGGG";
@@ -4034,10 +4943,18 @@ async function loadDemo(mode, btn) {
   }
 }
 
-$("j-example-sel")?.addEventListener("change", () => {
-  const b = document.querySelector('[data-demo="junction"]');
-  if (b) loadDemo("junction", b);
-});
+for (const [selId, mode] of [
+  ["d-example-sel", "dcaps"],
+  ["a-example-sel", "arms"],
+  ["i-example-sel", "insitu"],
+  ["h-example-sel", "hcr"],
+  ["j-example-sel", "junction"],
+]) {
+  $(selId)?.addEventListener("change", () => {
+    const b = document.querySelector(`[data-demo="${mode}"]`);
+    if (b) loadDemo(mode, b);
+  });
+}
 
 for (const [file, target] of [
   ["g-file", "g-template"], ["g-avoidfile", "g-avoid"], ["q-file", "q-template"],
