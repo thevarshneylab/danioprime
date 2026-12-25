@@ -35,7 +35,10 @@ EXAMPLES = ROOT / "examples"
 
 #: Example files the page offers through its "load example" buttons.
 BUNDLED = (
-    # The one real locus: 1 kb of Danio rerio chr18 (danRer11) at myo7aa.
+    # Real Danio rerio sequences: kars1 (GRCz12tu chr7 exons 4-6 & spliced cDNA)
+    # and myo7aa (danRer11 chr18 exon 24).
+    "kars1_locus.fa",
+    "kars1_transcript.fa",
     "myo7aa_locus.fa",
     "demogenea_locus.fa",
     "demogeneb_locus.fa",

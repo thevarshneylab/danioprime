@@ -126,8 +126,18 @@ header.topbar {
   align-items: center;
   gap: 10px;
   flex: none;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  transition: opacity 0.14s ease;
 }
-.brand svg { width: 30px; height: 30px; flex: none; }
+.brand:hover { text-decoration: none; opacity: 0.9; }
+.brand:hover svg { transform: scale(1.04); }
+.brand:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.brand svg { width: 30px; height: 30px; flex: none; transition: transform 0.14s ease; }
 .brand-text h1 {
   font-size: 16.5px;
   font-weight: 800;
@@ -1070,7 +1080,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
 
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand">
+    <a href="#genotype" class="brand" id="brand-home" title="Return to DanioPrime home" aria-label="danioprime home">
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <rect x="2" y="2" width="60" height="60" rx="14" fill="var(--panel-2)" stroke="var(--blue-border)" stroke-width="3"/>
         <path d="M13 21c10 0 11 22 19 22s10-22 19-22" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
@@ -1080,7 +1090,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
         <h1>danio<span>prime</span></h1>
         <span class="brand-sub">zebrafish workbench</span>
       </div>
-    </div>
+    </a>
 
     <div class="fetch-inline" id="fetchbar" role="search" aria-label="Fetch live zebrafish locus or transcript">
       <select id="f-asm" aria-label="Zebrafish assembly">
@@ -1089,7 +1099,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
         <option value="danRer11">danRer11 (v11)</option>
         <option value="GRCz12ab">GRCz12ab (⚠ swap)</option>
       </select>
-      <input type="text" id="f-query" placeholder="myo7aa or chr18:3405001-3406000" spellcheck="false" aria-label="Gene symbol or region">
+      <input type="text" id="f-query" placeholder="kars1 or chr7:72874582-72877181" spellcheck="false" aria-label="Gene symbol or region">
       <input type="number" id="f-flank" value="1000" min="0" max="10000" title="Flanking bp each side" aria-label="Flank bp">
       <label class="toggle-pill" title="Also fetch counterpart TU/AB strain for Dual-Strain proofing"><input type="checkbox" id="f-dual"><span>TU×AB</span></label>
       <label class="toggle-pill blue-pill" title="Fetch spliced cDNA transcript with exon junctions"><input type="checkbox" id="f-tx"><span>cDNA</span></label>
@@ -1123,10 +1133,10 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="g-template">Locus Sequence <span class="hint">(FASTA / raw)</span></label>
           <span class="seq-meta empty-meta" data-meta-for="g-template"></span>
         </div>
-        <textarea id="g-template" rows="4" placeholder=">demogenea_locus&#10;ACGT…"></textarea>
+        <textarea id="g-template" rows="4" placeholder=">kars1_locus&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload FASTA<input type="file" id="g-file" accept=".fa,.fasta,.fna,.txt,.seq"></label>
-          <button class="link" data-demo="genotype">Load example</button>
+          <button class="link" data-demo="genotype">Load example (real kars1)</button>
         </div>
       </div>
 
@@ -1135,15 +1145,15 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="g-avoid">Avoid-Panel <span class="hint">(ohnolog / paralog)</span></label>
           <span class="seq-meta empty-meta" data-meta-for="g-avoid"></span>
         </div>
-        <textarea id="g-avoid" rows="2" placeholder=">demogeneb_locus&#10;ACGT…"></textarea>
+        <textarea id="g-avoid" rows="2" placeholder=">paralog_locus&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload avoid FASTA<input type="file" id="g-avoidfile" accept=".fa,.fasta,.fna,.txt,.seq"></label>
         </div>
       </div>
 
       <div class="input-card">
-        <label for="g-targets">Target Region to Bracket <span class="hint">— e.g. 591-767</span></label>
-        <input type="text" id="g-targets" placeholder="1700-1800" spellcheck="false">
+        <label for="g-targets">Target Region to Bracket <span class="hint">— e.g. 550-715</span></label>
+        <input type="text" id="g-targets" placeholder="550-715" spellcheck="false">
         <label for="g-preset">Preset</label>
         <select id="g-preset" data-preset data-default="genotyping-gel"></select>
         <label for="g-tails">5′ Tails / Adapters</label>
@@ -1169,10 +1179,10 @@ footer p { margin: 4px 0; max-width: 92ch; }
             <label for="d-template">Locus Sequence</label>
             <span class="seq-meta empty-meta" data-meta-for="d-template"></span>
           </div>
-          <textarea id="d-template" rows="4" placeholder=">locus&#10;ACGT…"></textarea>
+          <textarea id="d-template" rows="4" placeholder=">kars1_locus&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload FASTA<input type="file" id="d-file" accept=".fa,.fasta,.txt"></label>
-            <button class="link" data-demo="dcaps">Load example</button>
+            <button class="link" data-demo="dcaps">Load example (real kars1)</button>
           </div>
           <label for="d-avoid">Avoid-Panel <span class="hint">(optional ohnolog)</span></label>
           <textarea id="d-avoid" rows="2" placeholder=">ohnolog&#10;ACGT…"></textarea>
@@ -1180,7 +1190,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
 
         <div class="input-card">
           <div class="row">
-            <div><label for="d-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="d-pos" min="1" placeholder="1768"></div>
+            <div><label for="d-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="d-pos" min="1" placeholder="633"></div>
             <div><label for="d-base">Alt base</label><select id="d-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
           </div>
           <div class="row" style="margin-top:6px">
@@ -1188,7 +1198,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
             <div><label for="d-mm">Max mismatches</label><input type="number" id="d-mm" value="2" min="1" max="4"></div>
           </div>
           <label for="d-bystanders">Base-editor bystanders <span class="hint">— optional 1-based positions</span></label>
-          <input type="text" id="d-bystanders" placeholder="e.g. 1766, 1770" spellcheck="false">
+          <input type="text" id="d-bystanders" placeholder="e.g. 631, 635" spellcheck="false">
           <label for="d-preset">Preset</label>
           <select id="d-preset" data-preset data-default="genotyping-gel"></select>
         </div>
@@ -1204,10 +1214,10 @@ footer p { margin: 4px 0; max-width: 92ch; }
             <label for="a-template">Locus Sequence</label>
             <span class="seq-meta empty-meta" data-meta-for="a-template"></span>
           </div>
-          <textarea id="a-template" rows="4" placeholder=">locus&#10;ACGT…"></textarea>
+          <textarea id="a-template" rows="4" placeholder=">kars1_locus&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload FASTA<input type="file" id="a-file" accept=".fa,.fasta,.txt"></label>
-            <button class="link" data-demo="arms">Load example</button>
+            <button class="link" data-demo="arms">Load example (real kars1)</button>
           </div>
           <label for="a-avoid">Avoid-Panel <span class="hint">(optional ohnolog)</span></label>
           <textarea id="a-avoid" rows="2" placeholder=">ohnolog&#10;ACGT…"></textarea>
@@ -1215,7 +1225,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
 
         <div class="input-card">
           <div class="row">
-            <div><label for="a-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="a-pos" min="1" placeholder="1768"></div>
+            <div><label for="a-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="a-pos" min="1" placeholder="633"></div>
             <div><label for="a-base">Alt base</label><select id="a-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
           </div>
           <div class="row" style="margin-top:6px">
@@ -1239,18 +1249,18 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="q-template">Spliced Transcript <span class="hint">(cDNA)</span></label>
           <span class="seq-meta empty-meta" data-meta-for="q-template"></span>
         </div>
-        <textarea id="q-template" rows="4" placeholder=">demogenea-201&#10;ACGT…"></textarea>
+        <textarea id="q-template" rows="4" placeholder=">kars1-201&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload cDNA<input type="file" id="q-file" accept=".fa,.fasta,.txt"></label>
-          <button class="link" data-demo="qpcr">Load example</button>
+          <button class="link" data-demo="qpcr">Load example (real kars1 cDNA)</button>
         </div>
         <label for="q-avoid">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
-        <textarea id="q-avoid" rows="2" placeholder=">demogeneb-201&#10;ACGT…"></textarea>
+        <textarea id="q-avoid" rows="2" placeholder=">paralog-201&#10;ACGT…"></textarea>
       </div>
 
       <div class="input-card">
         <label for="q-junctions">Exon-Junction Offsets <span class="hint">— comma separated</span></label>
-        <input type="text" id="q-junctions" placeholder="210, 540" spellcheck="false">
+        <input type="text" id="q-junctions" placeholder="407, 538, 680, 846" spellcheck="false">
         <div class="check"><input type="checkbox" id="q-span" checked><label for="q-span" style="margin:0;font-weight:400">Require a junction-spanning primer <span class="hint">(strongest gDNA block)</span></label></div>
         <div class="row" style="margin-top:8px">
           <div><label for="q-preset">Preset</label><select id="q-preset" data-preset data-default="qpcr"></select></div>
@@ -1258,9 +1268,9 @@ footer p { margin: 4px 0; max-width: 92ch; }
         </div>
         <details class="adv" style="margin-top:10px;box-shadow:none"><summary>…or paste GTF exon lines</summary>
           <label for="q-gtf">GTF / GFF3 exons</label>
-          <textarea id="q-gtf" rows="3" placeholder="chr5&#9;.&#9;exon&#9;1001&#9;1200&#9;.&#9;+&#9;.&#9;transcript_id &quot;x&quot;;"></textarea>
+          <textarea id="q-gtf" rows="3" placeholder="chr7&#9;.&#9;exon&#9;1001&#9;1200&#9;.&#9;+&#9;.&#9;transcript_id &quot;x&quot;;"></textarea>
           <label for="q-txid">Transcript or gene ID</label>
-          <input type="text" id="q-txid" placeholder="demogenea" spellcheck="false">
+          <input type="text" id="q-txid" placeholder="kars1" spellcheck="false">
         </details>
       </div>
       <div class="runbar">
@@ -1282,13 +1292,13 @@ footer p { margin: 4px 0; max-width: 92ch; }
             <label for="i-template">Transcript / cDNA</label>
             <span class="seq-meta empty-meta" data-meta-for="i-template"></span>
           </div>
-          <textarea id="i-template" rows="4" placeholder="&gt;demogenea-201&#10;ACGT…"></textarea>
+          <textarea id="i-template" rows="4" placeholder="&gt;kars1-201&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload FASTA<input type="file" id="i-file" accept=".fa,.fasta,.txt"></label>
-            <button class="link" data-demo="insitu">Load example</button>
+            <button class="link" data-demo="insitu">Load example (real kars1 cDNA)</button>
           </div>
           <label for="i-avoid">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
-          <textarea id="i-avoid" rows="2" placeholder="&gt;demogeneb-201&#10;ACGT…"></textarea>
+          <textarea id="i-avoid" rows="2" placeholder="&gt;paralog-201&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload avoid FASTA<input type="file" id="i-avoidfile" accept=".fa,.fasta,.txt"></label>
           </div>
@@ -1320,13 +1330,13 @@ footer p { margin: 4px 0; max-width: 92ch; }
             <label for="h-template">Sense mRNA / cDNA</label>
             <span class="seq-meta empty-meta" data-meta-for="h-template"></span>
           </div>
-          <textarea id="h-template" rows="4" placeholder="&gt;demogenea-201&#10;ACGT…"></textarea>
+          <textarea id="h-template" rows="4" placeholder="&gt;kars1-201&#10;ACGT…"></textarea>
           <div class="toolrow">
             <label class="upload-btn">↑ Upload FASTA<input type="file" id="h-file" accept=".fa,.fasta,.txt"></label>
-            <button class="link" data-demo="hcr">Load example</button>
+            <button class="link" data-demo="hcr">Load example (real kars1 cDNA)</button>
           </div>
           <label for="h-avoid">Avoid-Panel <span class="hint">(ohnolog transcript)</span></label>
-          <textarea id="h-avoid" rows="2" placeholder="&gt;demogeneb-201&#10;ACGT…"></textarea>
+          <textarea id="h-avoid" rows="2" placeholder="&gt;paralog-201&#10;ACGT…"></textarea>
         </div>
 
         <div class="input-card">
@@ -1336,7 +1346,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
             <div><label for="h-pid">Max paralog %</label><input type="number" id="h-pid" value="76" min="50" max="96"></div>
           </div>
           <div class="row" style="margin-top:6px">
-            <div><label for="h-pool">oPool name</label><input type="text" id="h-pool" placeholder="myo7aa_B1" spellcheck="false"></div>
+            <div><label for="h-pool">oPool name</label><input type="text" id="h-pool" placeholder="kars1_B1" spellcheck="false"></div>
             <div><label for="h-targets">Restrict region</label><input type="text" id="h-targets" placeholder="" spellcheck="false"></div>
           </div>
         </div>
@@ -1354,10 +1364,10 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="j-template">Genomic Locus Sequence</label>
           <span class="seq-meta empty-meta" data-meta-for="j-template"></span>
         </div>
-        <textarea id="j-template" rows="4" placeholder=">locus&#10;ACGT…"></textarea>
+        <textarea id="j-template" rows="4" placeholder=">kars1_locus&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload locus<input type="file" id="j-file" accept=".fa,.fasta,.txt"></label>
-          <button class="link" data-demo="junction">Load example</button>
+          <button class="link" data-demo="junction">Load example (real kars1)</button>
         </div>
         <label for="j-cassette">Inserted Donor Cassette <span class="hint">(mScarlet / GFP / Gal4)</span></label>
         <textarea id="j-cassette" rows="3" placeholder=">cassette&#10;ACGT…"></textarea>
@@ -1368,7 +1378,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
 
       <div class="input-card">
         <div class="row">
-          <div><label for="j-insert">Insertion pos <span class="hint">1-based</span></label><input type="number" id="j-insert" min="1" placeholder="1768"></div>
+          <div><label for="j-insert">Insertion pos <span class="hint">1-based</span></label><input type="number" id="j-insert" min="1" placeholder="633"></div>
           <div><label for="j-harm">Homology arm (bp)</label><input type="number" id="j-harm" value="48" min="0"></div>
         </div>
         <div class="row" style="margin-top:6px">
@@ -1391,13 +1401,13 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="m-template">2–6 FASTA Loci</label>
           <span class="seq-meta empty-meta" data-meta-for="m-template"></span>
         </div>
-        <textarea id="m-template" rows="5" placeholder=">locus1&#10;ACGT…&#10;>locus2&#10;TGCA…"></textarea>
+        <textarea id="m-template" rows="5" placeholder=">kars1_locus&#10;ACGT…&#10;>myo7aa_locus&#10;TGCA…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload multi-FASTA<input type="file" id="m-file" accept=".fa,.fasta,.txt"></label>
-          <button class="link" data-demo="multiplex">Load example (3 loci)</button>
+          <button class="link" data-demo="multiplex">Load example (kars1 + myo7aa)</button>
         </div>
         <label for="m-targets">Per-locus targets <span class="hint">— optional <code>name:start-end</code></span></label>
-        <textarea id="m-targets" rows="2" placeholder="myo7aa:591-767&#10;demogenea_locus:1700-1800"></textarea>
+        <textarea id="m-targets" rows="2" placeholder="kars1_locus:550-715&#10;myo7aa_locus:591-767"></textarea>
       </div>
 
       <div class="input-card">
@@ -1421,9 +1431,9 @@ footer p { margin: 4px 0; max-width: 92ch; }
       <p class="mode-note">Audit legacy <strong>GRCz11 (danRer11)</strong> lab primers against <strong>GRCz12tu / GRCz13ab</strong>: verifies 3′-end extension, flags size shifts/repeats/SNPs, and auto-redesigns failed pairs.</p>
       <div class="input-card">
         <label for="mi-primers">Legacy Primer Pairs <span class="hint">— <code>name  FWD  REV  [bp]</code></span></label>
-        <textarea id="mi-primers" rows="4" placeholder="myo_ex1  CGCTACCGACTCAAGTAAAG  CTATCTGTATGCCGCGATG  260"></textarea>
+        <textarea id="mi-primers" rows="4" placeholder="kars1_ex4  GGTGACCACTGACTCTAAATG  TTAGGGGATAGAGAAAGGGG  343"></textarea>
         <div class="toolrow">
-          <button class="link" data-demo="migrate">Load example</button>
+          <button class="link" data-demo="migrate">Load example (real kars1)</button>
         </div>
       </div>
 
@@ -1432,7 +1442,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="mi-template">Target Assembly Locus <span class="hint">(GRCz12tu)</span></label>
           <span class="seq-meta empty-meta" data-meta-for="mi-template"></span>
         </div>
-        <textarea id="mi-template" rows="4" placeholder=">GRCz12tu_locus&#10;ACGT…"></textarea>
+        <textarea id="mi-template" rows="4" placeholder=">kars1_locus&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload FASTA<input type="file" id="mi-file" accept=".fa,.fasta,.txt"></label>
         </div>
@@ -1457,10 +1467,10 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="b-template">Multi-FASTA Loci <span class="hint">(up to 96)</span></label>
           <span class="seq-meta empty-meta" data-meta-for="b-template"></span>
         </div>
-        <textarea id="b-template" rows="6" placeholder=">gene1&#10;ACGT…&#10;>gene2&#10;TGCA…"></textarea>
+        <textarea id="b-template" rows="6" placeholder=">kars1_locus&#10;ACGT…&#10;>myo7aa_locus&#10;TGCA…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload multi-FASTA<input type="file" id="b-file" accept=".fa,.fasta,.txt"></label>
-          <button class="link" data-demo="batch">Load example (3 loci)</button>
+          <button class="link" data-demo="batch">Load example (kars1 + myo7aa)</button>
         </div>
         <label for="b-avoid">Shared Avoid-Panel <span class="hint">(optional)</span></label>
         <textarea id="b-avoid" rows="2" placeholder=">paralog&#10;ACGT…"></textarea>
@@ -1487,7 +1497,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="x-template">Template Sequence</label>
           <span class="seq-meta empty-meta" data-meta-for="x-template"></span>
         </div>
-        <textarea id="x-template" rows="5" placeholder=">template&#10;ACGT…"></textarea>
+        <textarea id="x-template" rows="5" placeholder=">myo7aa_locus&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload FASTA<input type="file" id="x-file" accept=".fa,.fasta,.txt"></label>
           <button class="link" data-demo="design">Load example (real myo7aa)</button>
@@ -1516,9 +1526,9 @@ footer p { margin: 4px 0; max-width: 92ch; }
       <p class="mode-note">Evaluate existing primers: SantaLucia nearest-neighbour Tm, hairpin/dimer dG, 3′ clamp, and ohnolog avoid-panel cross-priming.</p>
       <div class="input-card">
         <label for="c-primers">Primers <span class="hint">— one per line, <code>name=SEQUENCE</code> or FASTA</span></label>
-        <textarea id="c-primers" rows="5" placeholder="F=CGCTACCGACTCAAGTAAAG&#10;R=CTATCTGTATGCCGCGATG"></textarea>
+        <textarea id="c-primers" rows="5" placeholder="kars1_ex4_F=GGTGACCACTGACTCTAAATG&#10;kars1_ex4_R=TTAGGGGATAGAGAAAGGGG"></textarea>
         <div class="toolrow">
-          <button class="link" data-demo="check">Load example</button>
+          <button class="link" data-demo="check">Load example (real kars1)</button>
         </div>
       </div>
 
@@ -1527,7 +1537,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <label for="c-avoid">Avoid-Panel</label>
           <span class="seq-meta empty-meta" data-meta-for="c-avoid"></span>
         </div>
-        <textarea id="c-avoid" rows="4" placeholder=">demogeneb_locus&#10;ACGT…"></textarea>
+        <textarea id="c-avoid" rows="4" placeholder=">paralog_locus&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload FASTA<input type="file" id="c-avoidfile" accept=".fa,.fasta,.txt"></label>
         </div>
@@ -1608,9 +1618,9 @@ footer p { margin: 4px 0; max-width: 92ch; }
           <div class="feature-card red-accent"><strong>CRISPR-STAT &amp; GRCz12tu Migration</strong><span>Size-staggered 2–6 locus fluorescent multiplexes (+25 bp shift) and batch GRCz11 → GRCz12tu primer auditing with auto-redesign.</span></div>
         </div>
 
-        <p style="margin-bottom:6px">Click <em>Load example</em> on any tab to run offline. <strong>Design</strong> loads 1 kb of real <em>Danio rerio</em> sequence (<code>myo7aa</code> on chr18 with 41% lower-case RepeatMasker repeats); other tabs load bundled synthetic ohnolog, VCF, and knock-in cassette demos.</p>
+        <p style="margin-bottom:6px">Click <em>Load example</em> on any tab to run offline using real <em>Danio rerio</em> sequence: <strong><code>kars1</code></strong> on <strong>GRCz12tu</strong> chr7 (2.6 kb exons 4–6 with UCSC GenArk soft-masked repeats &amp; canonical <code>ENSDART00000162553</code> spliced cDNA with 14 real exon-exon junctions) alongside <strong><code>myo7aa</code></strong> on chr18.</p>
         <pre class="snippet">pip install danioprime
-danioprime fetch myo7aa --source ncbi --assembly GRCz12tu --out myo7aa_tu.fa
+danioprime fetch kars1 --source ncbi --assembly GRCz12tu --out kars1_tu.fa
 danioprime serve --port 8080</pre>
       </div>
     </div>
@@ -2883,6 +2893,13 @@ function applyHash() {
 }
 window.addEventListener("hashchange", applyHash);
 
+$("brand-home").addEventListener("click", (ev) => {
+  ev.preventDefault();
+  tabResults.genotype = null;
+  selectTab("genotype");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
 // =========================================================================
 // Bundled Examples & File Inputs
 // =========================================================================
@@ -2917,91 +2934,81 @@ async function loadDemo(mode, btn) {
       $("x-avoid").value = "";
       $("x-targets").value = "591-767";
     } else if (mode === "genotype") {
-      const [a, b, vcf] = await Promise.all([
-        fetchExample("demogenea_locus.fa"),
-        fetchExample("demogeneb_locus.fa"),
-        fetchExample("strain_variants.vcf"),
-      ]);
-      $("g-template").value = a;
-      $("g-avoid").value = b;
-      $("g-targets").value = "1700-1800";
+      $("g-template").value = await fetchExample("kars1_locus.fa");
+      $("g-avoid").value = "";
+      $("g-targets").value = "550-715";
       $("g-preset").value = "genotyping-gel";
-      $("var-text").value = vcf;
-      $("var-strain").value = "TU";
+      $("var-text").value = "";
+      $("var-secondary").value = "";
+      $("var-strain").value = "";
       syncStrainChips();
       updateBadges();
     } else if (mode === "dcaps") {
-      const [a, b] = await Promise.all([fetchExample("demogenea_locus.fa"), fetchExample("demogeneb_locus.fa")]);
-      $("d-template").value = a;
-      $("d-avoid").value = b;
-      $("d-pos").value = 1768;
-      $("d-base").value = "C";
+      $("d-template").value = await fetchExample("kars1_locus.fa");
+      $("d-avoid").value = "";
+      $("d-pos").value = 633;
+      $("d-base").value = "G";
       $("d-preset").value = "genotyping-gel";
       setModeOverrides("dcaps", { min_product_size: 150, max_product_size: 450 });
     } else if (mode === "arms") {
-      const [a, b] = await Promise.all([fetchExample("demogenea_locus.fa"), fetchExample("demogeneb_locus.fa")]);
-      $("a-template").value = a;
-      $("a-avoid").value = b;
-      $("a-pos").value = 1768;
-      $("a-base").value = "C";
+      $("a-template").value = await fetchExample("kars1_locus.fa");
+      $("a-avoid").value = "";
+      $("a-pos").value = 633;
+      $("a-base").value = "G";
       $("a-preset").value = "genotyping-gel";
       setModeOverrides("arms", { max_product_size: 600 });
     } else if (mode === "insitu") {
-      const [a, b] = await Promise.all([fetchExample("demogenea_transcript.fa"), fetchExample("demogeneb_transcript.fa")]);
-      $("i-template").value = a;
-      $("i-avoid").value = b;
+      $("i-template").value = await fetchExample("kars1_transcript.fa");
+      $("i-avoid").value = "";
       $("i-scheme").value = "riboprobe-dual-t7-sp6";
       $("i-scheme").dispatchEvent(new Event("change"));
       $("i-preset").value = "insitu-probe";
       setModeOverrides("insitu", { min_product_size: 400, opt_product_size: 500, max_product_size: 700 });
     } else if (mode === "hcr") {
-      const [a, b] = await Promise.all([fetchExample("demogenea_transcript.fa"), fetchExample("demogeneb_transcript.fa")]);
-      $("h-template").value = a;
-      $("h-avoid").value = b;
+      $("h-template").value = await fetchExample("kars1_transcript.fa");
+      $("h-avoid").value = "";
       $("h-amp").value = "B1";
       $("h-max").value = 15;
-      $("h-pool").value = "demogenea_B1";
+      $("h-pool").value = "kars1_B1";
     } else if (mode === "qpcr") {
-      const [a, b] = await Promise.all([fetchExample("demogenea_transcript.fa"), fetchExample("demogeneb_transcript.fa")]);
-      $("q-template").value = a;
-      $("q-avoid").value = b;
-      $("q-junctions").value = "210, 540";
+      $("q-template").value = await fetchExample("kars1_transcript.fa");
+      $("q-avoid").value = "";
+      $("q-junctions").value = "407, 538, 680, 846, 940, 1127, 1253, 1373, 1536, 1710, 1796, 1882, 2009, 2153";
       $("q-preset").value = "qpcr";
     } else if (mode === "junction") {
-      const [a, cas] = await Promise.all([fetchExample("demogenea_locus.fa"), fetchExample("reporter_cassette.fa")]);
-      $("j-template").value = a;
+      const [k, cas] = await Promise.all([fetchExample("kars1_locus.fa"), fetchExample("reporter_cassette.fa")]);
+      $("j-template").value = k;
       $("j-cassette").value = cas;
-      $("j-insert").value = 1768;
+      $("j-insert").value = 633;
       $("j-harm").value = 48;
       $("j-preset").value = "genotyping-gel";
     } else if (mode === "multiplex") {
-      const [m, a, b] = await Promise.all([
+      const [k, m, a] = await Promise.all([
+        fetchExample("kars1_locus.fa"),
         fetchExample("myo7aa_locus.fa"),
         fetchExample("demogenea_locus.fa"),
-        fetchExample("demogeneb_locus.fa"),
       ]);
-      $("m-template").value = `${m.trim()}\n\n${a.trim()}\n\n${b.trim()}\n`;
-      $("m-targets").value = "myo7aa:591-767\ndemogenea_locus:1700-1800";
+      $("m-template").value = `${k.trim()}\n\n${m.trim()}\n\n${a.trim()}\n`;
+      $("m-targets").value = "kars1_locus:550-715\nmyo7aa_locus:591-767\ndemogenea_locus:1700-1800";
       $("m-tails").value = "fluorescent";
       $("m-preset").value = "genotyping-fluorescent";
     } else if (mode === "migrate") {
-      const [a, b] = await Promise.all([fetchExample("demogenea_locus.fa"), fetchExample("demogeneb_locus.fa")]);
-      $("mi-template").value = a;
-      $("mi-avoid").value = b;
+      $("mi-template").value = await fetchExample("kars1_locus.fa");
+      $("mi-avoid").value = "";
       $("mi-primers").value =
-        "ex2_valid\tGTGGCTCATAACCTGTGATAG\tCTATCTGTATGCCGCGATG\t250\n" +
-        "ex2_broken_grcz12\tACGTACGTACGTACGTACGT\tTGCATGCATGCATGCATGCA\t240";
+        "kars1_ex4_valid\tGGTGACCACTGACTCTAAATG\tTTAGGGGATAGAGAAAGGGG\t343\n" +
+        "kars1_ex4_broken\tACGTACGTACGTACGTACGT\tTGCATGCATGCATGCATGCA\t260";
     } else if (mode === "batch") {
-      const [m, a, b] = await Promise.all([
+      const [k, m, a] = await Promise.all([
+        fetchExample("kars1_locus.fa"),
         fetchExample("myo7aa_locus.fa"),
         fetchExample("demogenea_locus.fa"),
-        fetchExample("demogeneb_locus.fa"),
       ]);
-      $("b-template").value = `${m.trim()}\n\n${a.trim()}\n\n${b.trim()}\n`;
+      $("b-template").value = `${k.trim()}\n\n${m.trim()}\n\n${a.trim()}\n`;
       $("b-preset").value = "genotyping-gel";
     } else {
-      $("c-primers").value = "R_conserved=CTATCTGTATGCCGCGATG\nF_unique=GTGGCTCATAACCTGTGATAG";
-      $("c-avoid").value = await fetchExample("demogeneb_locus.fa");
+      $("c-primers").value = "kars1_ex4_F=GGTGACCACTGACTCTAAATG\nkars1_ex4_R=TTAGGGGATAGAGAAAGGGG";
+      $("c-avoid").value = await fetchExample("myo7aa_locus.fa");
     }
     refreshAllSeqMeta();
   } catch (err) {

@@ -135,7 +135,7 @@ class TestIndexHtml:
         from danioprime.sequence import read_single_fasta  # noqa: PLC0415
 
         pairs = [
-            ("g-targets", "demogenea_locus.fa"),
+            ("g-targets", "kars1_locus.fa"),
             ("x-targets", "myo7aa_locus.fa"),
         ]
         for field, fasta in pairs:
@@ -146,6 +146,11 @@ class TestIndexHtml:
             assert 0 < start < end <= len(locus.seq), (
                 f"{field} is {start}-{end}, outside {fasta} ({len(locus.seq)} nt)"
             )
+
+    def test_brand_logo_links_home(self, html):
+        assert re.search(r'<a\b[^>]*id="brand-home"[^>]*href="#genotype"', html) or re.search(
+            r'<a\b[^>]*href="#genotype"[^>]*id="brand-home"', html
+        ), "brand logo should be a clickable link to #genotype home"
 
     def test_the_cut_site_inputs_are_gone(self, html):
         """They would send payload keys the backend no longer reads."""
