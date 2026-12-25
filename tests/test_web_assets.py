@@ -177,8 +177,33 @@ class TestIndexHtml:
             "data-gel-pct",
             "data-copy-oligo",
             "data-copy-amp",
+            'id="j-example-sel"',
         ):
             assert marker in html, f"{marker} missing from web/index.html"
+
+    def test_verified_geneweld_knockin_examples_design_cleanly(self):
+        from danioprime.webapp import run
+
+        for loc, cas, ha in (
+            ("tyr_exon4_locus.fa", "pgtag_gal4vp16_bactin.fa", 24),
+            ("aqp1a1_exon1_locus.fa", "pgtag_gal4vp16_bactin.fa", 48),
+            ("aqp1a1_exon1_locus.fa", "pgtag_egfp_sv40.fa", 48),
+        ):
+            r = run(
+                {
+                    "mode": "junction",
+                    "template": (ROOT / "examples" / loc).read_text(),
+                    "cassette": (ROOT / "examples" / cas).read_text(),
+                    "insert_at": 1100,
+                    "homology_arm": ha,
+                    "genomic_flank": 500,
+                    "cassette_depth": 400,
+                    "preset": "genotyping-gel",
+                }
+            )
+            assert r["ok"], f"{loc}+{cas}: {r.get('error')}"
+            assert any("_5p_" in p["name"] for p in r["pairs"])
+            assert any("_3p_" in p["name"] for p in r["pairs"])
 
     def test_the_cut_site_inputs_are_gone(self, html):
         """They would send payload keys the backend no longer reads."""

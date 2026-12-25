@@ -142,13 +142,69 @@ class TestTheProvenanceIsRecorded:
         assert "SYNTHETIC" not in record.description.upper()
         assert "real Danio rerio sequence" in record.description
 
+    #: Verified real biological sequences in examples/ (not synthetic).
+    REAL_EXAMPLES = {
+        "myo7aa_locus.fa": ("danRer11", "real Danio rerio"),
+        "kars1_locus.fa": ("GRCz12tu", "real Danio rerio"),
+        "kars1_transcript.fa": ("ENSDART00000162553", "real Danio rerio"),
+        "tyr_exon4_locus.fa": ("GRCz12tu", "Wierson et al. 2020 eLife 9:e53968"),
+        "aqp1a1_exon1_locus.fa": ("GRCz12tu", "Wierson et al. 2020 eLife 9:e53968"),
+        "pgtag_gal4vp16_bactin.fa": ("Verified GeneWeld", "Wierson et al. 2020 eLife 9:e53968"),
+        "pgtag_egfp_sv40.fa": ("Addgene #117813", "Wierson et al. 2020 eLife 9:e53968"),
+    }
+
+    def test_real_examples_record_provenance_and_not_synthetic(self):
+        for name, required_tokens in self.REAL_EXAMPLES.items():
+            [rec] = read_fasta(EXAMPLES / name)
+            assert "SYNTHETIC" not in rec.description.upper(), f"{name} claims to be synthetic"
+            for token in required_tokens:
+                assert token in rec.description, f"{name} missing provenance token {token!r}"
+
     def test_every_other_example_locus_says_it_is_synthetic(self):
         """The inverse guard: nothing else may look real by omission."""
         for path in sorted(EXAMPLES.glob("*.fa")):
-            if path.name.startswith("myo7aa"):
+            if path.name in self.REAL_EXAMPLES:
                 continue
             [rec] = read_fasta(path)
             assert "SYNTHETIC" in rec.description.upper(), f"{path.name} does not say so"
+
+
+class TestGeneWeldRealExamples:
+    """Integrity checks on the verified Wierson et al. (2020) GeneWeld FASTAs."""
+
+    def test_tyr_exon4_locus_has_sgrna_pam_and_softmask(self):
+        from danioprime.sequence import revcomp
+
+        [rec] = read_fasta(EXAMPLES / "tyr_exon4_locus.fa")
+        assert len(rec.seq) == 2200
+        assert set(rec.seq) <= set("ACGT")
+        assert rec.softmask, "UCSC GenArk soft-masked repeats were flattened"
+        # Minus-strand sgRNA GTTCCTGTAGAGAGGGATGA with AGG PAM (CCT on + strand) -> cut at 1100
+        rc_guide = revcomp("GTTCCTGTAGAGAGGGATGA")
+        idx = rec.seq.find(rc_guide)
+        assert idx == 1097
+        assert rec.seq[idx - 3 : idx] == "CCT"
+
+    def test_aqp1a1_exon1_locus_has_sgrna_pam_and_softmask(self):
+        [rec] = read_fasta(EXAMPLES / "aqp1a1_exon1_locus.fa")
+        assert len(rec.seq) == 2200
+        assert set(rec.seq) <= set("ACGT")
+        assert rec.softmask, "UCSC GenArk soft-masked repeats were flattened"
+        # Plus-strand sgRNA GGCTTTCTGGCGGGCCGTCC with TGG PAM -> cut at 1100
+        idx = rec.seq.find("GGCTTTCTGGCGGGCCGTCC")
+        assert idx == 1083
+        assert rec.seq[idx + 20 : idx + 23] == "TGG"
+
+    def test_pgtag_donor_cargoes_lengths_and_boundaries(self):
+        [gal4] = read_fasta(EXAMPLES / "pgtag_gal4vp16_bactin.fa")
+        [egfp] = read_fasta(EXAMPLES / "pgtag_egfp_sv40.fa")
+        assert len(gal4.seq) == 1757
+        assert len(egfp.seq) == 1152
+        # Both pGTag integrated cargoes start with GSG-P2A (BamHI linker) and end before 3' HA cloning site
+        for rec in (gal4, egfp):
+            assert set(rec.seq) <= set("ACGT")
+            assert rec.seq.startswith("GGATCCGGAGCCACGAACTTCTCT")
+            assert rec.seq.endswith("CCATGGCGTTGTCTAGCAAGGAAG")
 
 
 class TestItWorksAsATemplate:

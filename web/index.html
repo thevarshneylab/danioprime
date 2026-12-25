@@ -1676,17 +1676,26 @@ footer p { margin: 0; max-width: 92ch; }
     <section class="pane" id="pane-junction" role="tabpanel" hidden>
       <p class="mode-note">Design 5′ and 3′ integration junction PCRs for CRISPR knock-ins (GeneWeld / MMEJ / HDR), placing genomic primers outside homology arms so donor plasmid cannot give false positives.</p>
       <div class="input-card">
+        <label for="j-example-sel" style="margin-top:0">Verified GeneWeld Examples <span class="hint">(Wierson et al., 2020 · <em>eLife</em> 9:e53968)</span></label>
+        <div class="row" style="align-items:center;margin-bottom:10px">
+          <select id="j-example-sel" aria-label="Verified GeneWeld knock-in example" style="flex:1">
+            <option value="tyr_gal4">tyr Exon 4 + pGTag-2A-Gal4/VP16 (24 bp arms · Southern-verified)</option>
+            <option value="aqp1a1_gal4">aqp1a.1 Exon 1 + pGTag-2A-Gal4/VP16 (48 bp arms · F1 verified)</option>
+            <option value="aqp1a1_egfp">aqp1a.1 Exon 1 + pGTag-2A-eGFP-SV40 (48 bp arms · Addgene #117813)</option>
+          </select>
+          <button type="button" class="upload-btn" data-demo="junction" style="flex:none">Load</button>
+        </div>
+        <div class="sgrna-status ok" id="j-example-note" hidden style="margin:-4px 0 10px"></div>
         <div class="card-head">
           <label for="j-template">Genomic Locus Sequence</label>
           <span class="seq-meta empty-meta" data-meta-for="j-template"></span>
         </div>
-        <textarea id="j-template" rows="4" placeholder=">kars1_locus&#10;ACGT…"></textarea>
+        <textarea id="j-template" rows="4" placeholder=">tyr_exon4_locus&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload locus<input type="file" id="j-file" accept=".fa,.fasta,.txt"></label>
-          <button class="link" data-demo="junction">Load example (real kars1)</button>
         </div>
-        <label for="j-cassette">Inserted Donor Cassette <span class="hint">(mScarlet / GFP / Gal4)</span></label>
-        <textarea id="j-cassette" rows="3" placeholder=">cassette&#10;ACGT…"></textarea>
+        <label for="j-cassette">Inserted Donor Cassette <span class="hint">(pGTag-eGFP / Gal4-VP16 / mScarlet)</span></label>
+        <textarea id="j-cassette" rows="3" placeholder=">pGTag_2A_eGFP_SV40&#10;ACGT…"></textarea>
         <div class="toolrow">
           <label class="upload-btn">↑ Upload cassette<input type="file" id="j-casfile" accept=".fa,.fasta,.txt"></label>
         </div>
@@ -1701,7 +1710,7 @@ footer p { margin: 0; max-width: 92ch; }
           <div class="sgrna-status" id="j-sgrna-status" hidden></div>
         </div>
         <div class="row">
-          <div><label for="j-insert">Insertion pos <span class="hint">1-based</span></label><input type="number" id="j-insert" min="1" placeholder="633"></div>
+          <div><label for="j-insert">Insertion pos <span class="hint">1-based</span></label><input type="number" id="j-insert" min="1" placeholder="1100"></div>
           <div><label for="j-harm">Homology arm (bp)</label><input type="number" id="j-harm" value="48" min="0"></div>
         </div>
         <div class="row" style="margin-top:6px">
@@ -2359,7 +2368,7 @@ function scanSgRNA(mode) {
     const pam5 = tpl.slice(Math.max(0, idx - 3), idx);
     const pam3 = tpl.slice(end1, end1 + 4);
     if (/^CC[ACGT]$/.test(pam5)) {
-      cut1 = Math.min(tpl.length, start1 + 3);
+      cut1 = Math.min(tpl.length, start1 + 2);
       pamNote = `SpCas9 PAM ${revComp(pam5)}`;
     } else if (/^[CGT]AAA$/.test(pam3)) {
       cut1 = Math.max(1, end1 - 18);
@@ -3941,12 +3950,45 @@ async function loadDemo(mode, btn) {
       $("q-junctions").value = "407, 538, 680, 846, 940, 1127, 1253, 1373, 1536, 1710, 1796, 1882, 2009, 2153";
       $("q-preset").value = "qpcr";
     } else if (mode === "junction") {
-      const [k, cas] = await Promise.all([fetchExample("kars1_locus.fa"), fetchExample("reporter_cassette.fa")]);
-      $("j-template").value = k;
+      const choice = $("j-example-sel")?.value || "tyr_gal4";
+      let loc, cas, sgrna, harm, note;
+      if (choice === "aqp1a1_gal4") {
+        [loc, cas] = await Promise.all([
+          fetchExample("aqp1a1_exon1_locus.fa"),
+          fetchExample("pgtag_gal4vp16_bactin.fa"),
+        ]);
+        sgrna = "GGCTTTCTGGCGGGCCGTCC";
+        harm = 48;
+        note = "✓ Loaded Wierson et al. (2020) aqp1a.1 Exon 1 (GRCz12tu chr2) + pGTag-2A-Gal4/VP16 · 48 bp arms · 100% precise F1 5′/3′ junctions";
+      } else if (choice === "aqp1a1_egfp") {
+        [loc, cas] = await Promise.all([
+          fetchExample("aqp1a1_exon1_locus.fa"),
+          fetchExample("pgtag_egfp_sv40.fa"),
+        ]);
+        sgrna = "GGCTTTCTGGCGGGCCGTCC";
+        harm = 48;
+        note = "✓ Loaded Wierson et al. (2020) aqp1a.1 Exon 1 (GRCz12tu chr2) + pGTag-2A-eGFP-SV40 (Addgene #117813, 1,152 bp) · 48 bp arms";
+      } else {
+        [loc, cas] = await Promise.all([
+          fetchExample("tyr_exon4_locus.fa"),
+          fetchExample("pgtag_gal4vp16_bactin.fa"),
+        ]);
+        sgrna = "GTTCCTGTAGAGAGGGATGA";
+        harm = 24;
+        note = "✓ Loaded Wierson et al. (2020) tyr Exon 4 (GRCz12tu chr15) + pGTag-2A-Gal4/VP16 · 24 bp arms · Southern-verified single-copy F1";
+      }
+      $("j-template").value = loc;
       $("j-cassette").value = cas;
-      $("j-insert").value = 633;
-      $("j-harm").value = 48;
+      $("j-harm").value = harm;
+      $("j-insert").value = 1100;
       $("j-preset").value = "genotyping-gel";
+      $("j-sgrna").value = sgrna;
+      scanSgRNA("junction");
+      const jn = $("j-example-note");
+      if (jn) {
+        jn.textContent = note;
+        jn.hidden = false;
+      }
     } else if (mode === "multiplex") {
       const [k, m, a] = await Promise.all([
         fetchExample("kars1_locus.fa"),
@@ -3976,7 +4018,7 @@ async function loadDemo(mode, btn) {
       $("c-avoid").value = await fetchExample("myo7aa_locus.fa");
     }
     const pfx = FIELD_PREFIX[mode];
-    if (pfx && $(`${pfx}-sgrna`)) {
+    if (mode !== "junction" && pfx && $(`${pfx}-sgrna`)) {
       $(`${pfx}-sgrna`).value = "";
       const st = $(`${pfx}-sgrna-status`);
       if (st) st.hidden = true;
@@ -3991,6 +4033,11 @@ async function loadDemo(mode, btn) {
     btn.textContent = was;
   }
 }
+
+$("j-example-sel")?.addEventListener("change", () => {
+  const b = document.querySelector('[data-demo="junction"]');
+  if (b) loadDemo("junction", b);
+});
 
 for (const [file, target] of [
   ["g-file", "g-template"], ["g-avoidfile", "g-avoid"], ["q-file", "q-template"],
