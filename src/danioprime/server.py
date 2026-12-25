@@ -402,8 +402,11 @@ def make_handler(static_dir: Path, *, fetch_transport: Any = None) -> type[http.
 
             # Static file serving from static_dir (defaults to docs/)
             rel = "index.html" if path in {"", "/"} else path.lstrip("/")
-            if rel == "favicon.ico" and (root / "favicon.svg").is_file():
-                rel = "favicon.svg"
+            if rel == "favicon.ico":
+                if (root / "favicon.png").is_file():
+                    rel = "favicon.png"
+                elif (root / "favicon.svg").is_file():
+                    rel = "favicon.svg"
             try:
                 target = (root / rel).resolve()
                 target.relative_to(root)
@@ -420,6 +423,8 @@ def make_handler(static_dir: Path, *, fetch_transport: Any = None) -> type[http.
                 ctype = "application/javascript; charset=utf-8"
             elif target.suffix == ".svg":
                 ctype = "image/svg+xml"
+            elif target.suffix == ".png":
+                ctype = "image/png"
             elif target.suffix == ".html":
                 ctype = "text/html; charset=utf-8"
             elif target.suffix == ".whl":
@@ -429,7 +434,7 @@ def make_handler(static_dir: Path, *, fetch_transport: Any = None) -> type[http.
 
             cache = (
                 "public, max-age=3600"
-                if target.suffix in {".whl", ".svg"}
+                if target.suffix in {".whl", ".svg", ".png"}
                 else "no-cache"
             )
             self._send_bytes(200, target.read_bytes(), ctype, cache_control=cache)

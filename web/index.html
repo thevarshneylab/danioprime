@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>danioprime — zebrafish primer &amp; probe workbench</title>
 <meta name="description" content="Standalone zebrafish primer and probe workbench: GRCz12tu/GRCz13ab dual-strain proofing, ohnolog discrimination, CAPS/dCAPS/ARMS, HCR v3.0, multiplex CRISPR-STAT, and assembly migration.">
+<link rel="icon" type="image/png" sizes="128x128" href="./favicon.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <style>
 :root {
@@ -134,30 +135,22 @@ header.topbar {
   margin: -2px -4px;
   transition: opacity 0.14s ease;
 }
-.brand:hover { text-decoration: none; opacity: 0.9; }
-.brand:hover svg { transform: scale(1.04); }
+.brand:hover { text-decoration: none; opacity: 0.92; }
+.brand:hover .brand-logo { transform: scale(1.02); }
 .brand:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.brand svg { width: 30px; height: 30px; flex: none; transition: transform 0.14s ease; }
-.brand-text h1 {
-  font-size: 16.5px;
-  font-weight: 800;
-  margin: 0;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-  color: var(--ink);
+.brand-logo {
+  height: 36px;
+  width: auto;
+  display: block;
+  flex: none;
+  transition: transform 0.14s ease;
 }
-.brand-text h1 span { color: var(--blue); }
-.brand-sub {
-  display: inline-block;
-  margin-top: 2px;
-  font: 700 9.5px var(--mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--red);
-  background: var(--red-soft);
-  border: 1px solid var(--red-border);
-  padding: 0 6px;
-  border-radius: 4px;
+.brand-logo-dark { display: none; }
+:root[data-theme="dark"] .brand-logo-light { display: none; }
+:root[data-theme="dark"] .brand-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-logo-light { display: none; }
+  :root:not([data-theme="light"]) .brand-logo-dark { display: block; }
 }
 
 /* Integrated live fetch command bar */
@@ -1069,6 +1062,7 @@ footer p { margin: 4px 0; max-width: 92ch; }
   header.topbar { position: static; }
   .topbar-inner { padding: 10px 12px; gap: 8px; }
   .brand { flex: 1 1 auto; }
+  .brand-logo { height: 28px; }
   .top-right { width: auto; flex: 0 1 auto; gap: 6px; margin-left: 0; }
   .status-chip { order: 10; flex: 1 1 100%; justify-content: center; }
   .fetch-inline { flex: 1 1 100%; min-width: 0; width: 100%; max-width: 100%; flex-wrap: wrap; order: 3; }
@@ -1351,15 +1345,8 @@ footer p { margin: 4px 0; max-width: 92ch; }
 <header class="topbar">
   <div class="topbar-inner">
     <a href="#genotype" class="brand" id="brand-home" title="Return to DanioPrime home" aria-label="danioprime home">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <rect x="2" y="2" width="60" height="60" rx="14" fill="var(--panel-2)" stroke="var(--blue-border)" stroke-width="3"/>
-        <path d="M13 21c10 0 11 22 19 22s10-22 19-22" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
-        <path d="M13 43c10 0 11-22 19-22s10 22 19 22" fill="none" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/>
-      </svg>
-      <div class="brand-text">
-        <h1>danio<span>prime</span></h1>
-        <span class="brand-sub">zebrafish workbench</span>
-      </div>
+      <img class="brand-logo brand-logo-light" src="./logo.png" alt="danioprime" width="198" height="36">
+      <img class="brand-logo brand-logo-dark" src="./logo-dark.png" alt="danioprime" width="198" height="36">
     </a>
 
     <div class="fetch-inline" id="fetchbar" role="search" aria-label="Fetch live zebrafish locus or transcript">
@@ -3543,7 +3530,10 @@ function buildPrintProtocol(r) {
       </tbody>
     </table>` : "";
   sheet.innerHTML = `
-    <h1>DanioPrime Bench Protocol — ${esc(titleName)}</h1>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1.5px solid #164E9B;padding-bottom:6px;margin-bottom:8px;">
+      <img src="./logo.png" alt="danioprime" style="height:28px;width:auto;">
+      <h1 style="margin:0;font-size:15pt;">Bench Protocol — ${esc(titleName)}</h1>
+    </div>
     <p class="ps-meta">Assay: ${esc(r.mode)} · Generated ${esc(new Date().toLocaleString())} · danioprime.cloud.run</p>
     ${oligoTable}
     ${(mapSvg || prevSvg) ? `<div class="ps-viz">${mapSvg}${prevSvg}</div>` : ""}

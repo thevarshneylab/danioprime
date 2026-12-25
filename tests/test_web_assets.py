@@ -151,6 +151,9 @@ class TestIndexHtml:
         assert re.search(r'<a\b[^>]*id="brand-home"[^>]*href="#genotype"', html) or re.search(
             r'<a\b[^>]*href="#genotype"[^>]*id="brand-home"', html
         ), "brand logo should be a clickable link to #genotype home"
+        for asset in ("logo.png", "logo-dark.png", "favicon.png"):
+            assert f"./{asset}" in html, f"{asset} not referenced in web/index.html"
+            assert (DOCS / asset).exists(), f"docs/{asset} missing"
 
     def test_primer_and_product_size_in_main_panel(self, html):
         assert 'id="size-card"' in html
