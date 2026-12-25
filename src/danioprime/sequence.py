@@ -269,12 +269,42 @@ def load_sequence(spec: str | Path) -> SeqRecord:
             pass
 
     if looks_like_sequence:
-        return SeqRecord(name="input", seq=normalise(compact))
+        raw_compact = "".join(text.split())
+        return SeqRecord(
+            name="input",
+            seq=normalise(compact),
+            softmask=soft_mask_runs(raw_compact),
+        )
     raise SequenceError(f"{text!r} is neither an existing file nor a nucleotide sequence")
 
 
-def write_fasta(records: Iterable[SeqRecord], path: str | Path, *, wrap: int = 60) -> None:
-    """Write records to a FASTA file."""
+def _apply_softmask_case(seq: str, softmask: list[tuple[int, int]]) -> str:
+    """Lower-case soft-masked intervals of *seq* for FASTA serialisation."""
+    if not softmask:
+        return seq
+    chars = list(seq)
+    n = len(chars)
+    for start, end in softmask:
+        lo = max(0, start)
+        hi = min(n, end)
+        for i in range(lo, hi):
+            chars[i] = chars[i].lower()
+    return "".join(chars)
+
+
+def write_fasta(
+    records: Iterable[SeqRecord],
+    path: str | Path,
+    *,
+    wrap: int = 60,
+    preserve_softmask: bool = True,
+) -> None:
+    """Write records to a FASTA file.
+
+    When *preserve_softmask* is True (the default), any intervals recorded in
+    ``record.softmask`` are written in lower case so repeat masking survives
+    FASTA round-trips.
+    """
     # newline="\n" so output is byte-identical on every platform: text mode
     # would emit CRLF on Windows, and the example dataset is regenerated and
     # diffed in CI.
@@ -282,8 +312,9 @@ def write_fasta(records: Iterable[SeqRecord], path: str | Path, *, wrap: int = 6
         for rec in records:
             header = f">{rec.name}" + (f" {rec.description}" if rec.description else "")
             fh.write(header + "\n")
-            for i in range(0, len(rec.seq), wrap):
-                fh.write(rec.seq[i : i + wrap] + "\n")
+            body = _apply_softmask_case(rec.seq, rec.softmask) if preserve_softmask else rec.seq
+            for i in range(0, len(body), wrap):
+                fh.write(body[i : i + wrap] + "\n")
 
 
 class IndexedFasta:
@@ -369,8 +400,8 @@ class IndexedFasta:
                 f"contig {contig!r} not in {self.path.name}; first few are {self.contigs[:5]}"
             ) from exc
 
-    def fetch(self, contig: str, start: int, end: int) -> str:
-        """Half-open, zero-based slice of *contig*."""
+    def fetch_raw(self, contig: str, start: int, end: int) -> str:
+        """Half-open, zero-based slice of *contig*, preserving original case."""
         if contig not in self._index:
             raise SequenceError(
                 f"contig {contig!r} not in {self.path.name}; first few are {self.contigs[:5]}"
@@ -388,14 +419,21 @@ class IndexedFasta:
         byte_end = offset + last_line * line_width + last_col + 1
         self._fh.seek(byte_start)
         raw = self._fh.read(byte_end - byte_start)
-        return normalise(raw.decode("ascii", errors="replace").replace("\n", "").replace("\r", ""))
+        return raw.decode("ascii", errors="replace").replace("\n", "").replace("\r", "")
+
+    def fetch(self, contig: str, start: int, end: int) -> str:
+        """Half-open, zero-based slice of *contig* (upper-cased and validated)."""
+        raw = self.fetch_raw(contig, start, end)
+        return normalise(raw) if raw else ""
 
     def record(self, contig: str, start: int, end: int, *, name: str | None = None) -> SeqRecord:
-        seq = self.fetch(contig, start, end)
+        raw = self.fetch_raw(contig, start, end)
+        seq = normalise(raw) if raw else ""
         return SeqRecord(
             name=name or f"{contig}:{start + 1}-{end}",
             seq=seq,
             description=f"{self.path.name} {contig}:{start + 1}-{end}",
+            softmask=soft_mask_runs(raw),
         )
 
     def close(self) -> None:

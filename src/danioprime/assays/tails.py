@@ -150,6 +150,37 @@ TAILS: dict[str, Tail] = {
         is_promoter=True,
         source="Thermo Fisher MAN0011982 consensus",
     ),
+    # Standard Illumina Nextera XT / 16S Metagenomic amplicon overhang adapters
+    # used for 2-step MiSeq / CRISPResso2 indexed amplicon sequencing.
+    "Nextera_F": Tail(
+        name="Nextera_F",
+        seq="TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG",
+        purpose="Illumina Nextera Read 1 overhang for 2-step indexed amplicon sequencing (CRISPResso2)",
+        style=TailStyle(light="#6d28d9", dark="#c4b5fd", ansi=99),
+        source="Illumina 16S Metagenomic / Nextera XT Library Prep Guide (15044223)",
+    ),
+    "Nextera_R": Tail(
+        name="Nextera_R",
+        seq="GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG",
+        purpose="Illumina Nextera Read 2 overhang for 2-step indexed amplicon sequencing (CRISPResso2)",
+        style=TailStyle(light="#9333ea", dark="#d8b4fe", ansi=135),
+        source="Illumina 16S Metagenomic / Nextera XT Library Prep Guide (15044223)",
+    ),
+    # Oxford Nanopore PCR barcoding tails (SQK-LSK114 + EXP-PBC001 / EXP-PBC096).
+    "ONT_F": Tail(
+        name="ONT_F",
+        seq="TTTCTGTTGGTGCTGATATTGC",
+        purpose="Oxford Nanopore forward universal tail for PCR barcoding (EXP-PBC001/096)",
+        style=TailStyle(light="#0369a1", dark="#7dd3fc", ansi=31),
+        source="Oxford Nanopore PCR Barcoding Expansion 1-96 (EXP-PBC096)",
+    ),
+    "ONT_R": Tail(
+        name="ONT_R",
+        seq="ACTTGCCTGTCGCTCTATCTTC",
+        purpose="Oxford Nanopore reverse universal tail for PCR barcoding (EXP-PBC001/096)",
+        style=TailStyle(light="#0f766e", dark="#5eead4", ansi=30),
+        source="Oxford Nanopore PCR Barcoding Expansion 1-96 (EXP-PBC096)",
+    ),
 }
 
 #: Tail combinations for named assay styles.
@@ -161,7 +192,10 @@ TAILS: dict[str, Tail] = {
 #: negative control.
 TAIL_SCHEMES: dict[str, dict[str, str]] = {
     "fluorescent": {"forward": "M13F", "reverse": "pigtail"},
+    "m13f-forward": {"forward": "M13F"},
     "m13-sequencing": {"forward": "M13F", "reverse": "M13R"},
+    "illumina-nextera": {"forward": "Nextera_F", "reverse": "Nextera_R"},
+    "nanopore-barcoding": {"forward": "ONT_F", "reverse": "ONT_R"},
     # Antisense probe: the one you hybridise.
     "riboprobe-t7": {"reverse": "T7"},
     "riboprobe-t3": {"reverse": "T3"},
@@ -174,12 +208,16 @@ TAIL_SCHEMES: dict[str, dict[str, str]] = {
     # for both the antisense probe and its sense control.
     "riboprobe-dual-t7-sp6": {"forward": "SP6", "reverse": "T7"},
     "riboprobe-dual-t7-t3": {"forward": "T3", "reverse": "T7"},
+    "custom": {},
     "none": {},
 }
 
 SCHEME_DESCRIPTIONS: dict[str, str] = {
     "fluorescent": "M13F-tailed forward + pig-tailed reverse; needs a labelled M13F oligo too",
+    "m13f-forward": "M13F (TGTAAAACGACGGCCAGT) on forward primer only; reverse primer untailed",
     "m13-sequencing": "M13F/M13R tails so one pair of sequencing primers serves every amplicon",
+    "illumina-nextera": "Illumina Nextera Read1/Read2 overhangs for 2-step MiSeq / CRISPResso2 indexing",
+    "nanopore-barcoding": "Oxford Nanopore universal tails for EXP-PBC001 / EXP-PBC096 PCR barcoding",
     "riboprobe-t7": "T7 on the reverse primer: transcribes the antisense probe",
     "riboprobe-t3": "T3 on the reverse primer: transcribes the antisense probe",
     "riboprobe-sp6": "SP6 on the reverse primer: transcribes the antisense probe",
@@ -188,6 +226,7 @@ SCHEME_DESCRIPTIONS: dict[str, str] = {
     "riboprobe-sp6-sense": "SP6 on the forward primer: transcribes the sense (control) probe",
     "riboprobe-dual-t7-sp6": "SP6 forward + T7 reverse: one product makes both probes",
     "riboprobe-dual-t7-t3": "T3 forward + T7 reverse: one product makes both probes",
+    "custom": "Custom 5' forward and/or reverse tails (cloning overhangs, restriction sites, barcodes)",
     "none": "no tails",
 }
 
@@ -219,6 +258,10 @@ def tail_style(name: str) -> TailStyle:
     every machine. Never raises: a missing colour must not be able to stop a
     report from being written.
     """
+    if name == "Custom_F":
+        return TailStyle(light="#6d28d9", dark="#c4b5fd", ansi=99)
+    if name == "Custom_R":
+        return TailStyle(light="#be185d", dark="#f472b6", ansi=169)
     tail = TAILS.get(name)
     if tail is not None and tail.style is not None:
         return tail.style
@@ -413,10 +456,124 @@ def reaction_plan(pairs: Iterable[PrimerPair], scheme: str = "none") -> Reaction
             "Gel-purify or column-clean the product before transcription: residual primers "
             "and dNTPs carry over and depress yield."
         )
+    if scheme == "m13f-forward":
+        plan.notes.append(
+            "M13F (TGTAAAACGACGGCCAGT, +18 nt) is added to the 5' end of the forward "
+            "primer only; the reverse primer is untailed. Use universal M13F for "
+            "Sanger sequencing from the forward end, or add a labelled M13F third "
+            "primer for fluorescent fragment analysis (+18 bp peak shift)."
+        )
     if scheme == "m13-sequencing":
         plan.notes.append(
             "Sequence the product with the universal M13F/M13R primers rather than "
             "the locus-specific ones; the read then starts in known sequence, which "
             "gives cleaner base calls over the first ~30 bases."
         )
+    if scheme == "illumina-nextera":
+        plan.notes.append(
+            "Two-step Illumina Nextera amplicon library: run PCR1 (25-30 cycles) with "
+            "these locus+overhang primers using the annealing Tm of the upper-case "
+            "portion, clean up (AMPure/SPRI), then run PCR2 (8-10 cycles) with Nextera "
+            "XT dual-index primers. Feed the upper-case amplicon sequence to CRISPResso2."
+        )
+    if scheme == "nanopore-barcoding":
+        plan.notes.append(
+            "Oxford Nanopore PCR barcoding (SQK-LSK114 + EXP-PBC001/EXP-PBC096): run "
+            "first-round PCR with these universal-tailed primers (annealing Tm = "
+            "upper-case portion), purify, then barcode with EXP-PBC primers (12-15 cycles)."
+        )
     return plan
+
+
+def pcr_setup_summary(
+    annealing_tm_c: float,
+    *,
+    scheme: str = "none",
+    product_size: int = 300,
+) -> dict[str, Any]:
+    """Bench-ready PCR reaction guide: annealing temperatures and molar primer ratios.
+
+    Provides enzyme-specific Ta guidance (standard Taq, Q5 High-Fidelity, Phusion)
+    and exact three-primer molar ratios for Varshney et al. (2015) fluorescent PCR.
+    """
+    ta_taq = round(max(50.0, annealing_tm_c - 3.0), 1)
+    ta_q5 = round(min(72.0, annealing_tm_c + 3.0), 1)
+    ta_phusion = round(min(72.0, annealing_tm_c + 2.0), 1)
+    ext_taq_s = max(20, int(round(product_size / 1000.0 * 60.0)))
+    ext_q5_s = max(15, int(round(product_size / 1000.0 * 30.0)))
+    if scheme == "fluorescent":
+        primer_mix = (
+            "Varshney et al. (2015) 3-primer fluorescent mix (20 uL rxn): "
+            "0.08 uM M13F-tailed F : 0.32 uM 6-FAM-M13F : 0.32 uM pig-tailed R "
+            "(1:4:4 molar ratio; 6-FAM peak shifts by +25 bp)"
+        )
+    elif scheme == "m13f-forward":
+        primer_mix = (
+            "M13F-forward mix: 0.4-0.5 uM M13F-F + 0.4-0.5 uM untailed R (Sanger), "
+            "or 1:4:4 with 6-FAM-M13F (+18 bp shift)"
+        )
+    else:
+        primer_mix = "Standard 2-primer mix: 0.4-0.5 uM Forward + 0.4-0.5 uM Reverse"
+    return {
+        "scheme": scheme,
+        "annealing_tm_c": round(annealing_tm_c, 1),
+        "ta_taq_c": ta_taq,
+        "ta_q5_c": ta_q5,
+        "ta_phusion_c": ta_phusion,
+        "extension_taq_s": ext_taq_s,
+        "extension_q5_s": ext_q5_s,
+        "primer_mix": primer_mix,
+    }
+
+
+def apply_custom_tails(
+    pairs: Iterable[PrimerPair],
+    *,
+    forward_tail: str = "",
+    reverse_tail: str = "",
+) -> ReactionPlan:
+    """Attach user-supplied 5' custom tails to *pairs* and build a :class:`ReactionPlan`."""
+    f_seq = normalise(forward_tail.strip(), allow_ambiguous=False) if forward_tail.strip() else ""
+    r_seq = normalise(reverse_tail.strip(), allow_ambiguous=False) if reverse_tail.strip() else ""
+    pair_list = list(pairs)
+    items: list[OrderItem] = []
+    for pair in pair_list:
+        pair.forward.tail = f_seq
+        pair.forward.tail_name = "Custom_F" if f_seq else ""
+        pair.reverse.tail = r_seq
+        pair.reverse.tail_name = "Custom_R" if r_seq else ""
+        for role, primer in (("forward", pair.forward), ("reverse", pair.reverse)):
+            suffix = "F" if role == "forward" else "R"
+            items.append(
+                OrderItem(
+                    name=f"{pair.name}_{suffix}" if pair.name else role,
+                    sequence=primer.ordered_seq,
+                    annotated=primer.annotated_seq,
+                    length=len(primer.ordered_seq),
+                    role=role,
+                    tail=primer.tail_name,
+                    annealing_seq=primer.seq,
+                    gc_percent=gc_percent(primer.seq),
+                    note=(
+                        f"{primer.tail_name} (+{len(primer.tail)} nt); Tm {primer.tm:.1f}C "
+                        f"refers to the {len(primer.seq)} nt annealing portion only"
+                        if primer.tail_name
+                        else f"Tm {primer.tm:.1f}C"
+                    ),
+                )
+            )
+    plan = ReactionPlan(scheme="custom", oligos=items)
+    bits = []
+    if f_seq:
+        bits.append(f"Forward 5' tail ({len(f_seq)} nt): {f_seq}")
+    if r_seq:
+        bits.append(f"Reverse 5' tail ({len(r_seq)} nt): {r_seq}")
+    if bits:
+        plan.notes.append(
+            "Custom 5' tails attached — "
+            + "; ".join(bits)
+            + f" (total +{len(f_seq) + len(r_seq)} bp shift). Annealing Tm reflects the "
+            "upper-case gene-specific portion only."
+        )
+    return plan
+

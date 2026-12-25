@@ -231,6 +231,96 @@ def load_mask(
     return variants_to_intervals(variants, pad=pad), variants
 
 
+def parse_mask_text(
+    text: str,
+    *,
+    chrom: str | None = None,
+    samples: Iterable[str] | None = None,
+    heterozygous_only: bool = False,
+    offset: int = 0,
+    pad: int = 0,
+) -> tuple[IntervalSet, list[Variant]]:
+    """Parse pasted VCF or BED text into a maskable interval set.
+
+    Accepts VCF (detected by a ``##fileformat`` / ``#CHROM`` header or 5+ tab
+    columns with a nucleotide REF allele) or 3-column BED (tab- or
+    whitespace-delimited ``chrom start end``). Designed for browser and API
+    callers that hold pasted text rather than a path on disk.
+    """
+    raw = (text or "").strip()
+    if not raw:
+        return IntervalSet(), []
+    lines = raw.splitlines()
+    non_comment = [
+        ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")
+    ]
+    if not non_comment:
+        return IntervalSet(), []
+
+    has_vcf_header = any(
+        ln.startswith("##fileformat=VCF") or ln.startswith("#CHROM") for ln in lines
+    )
+    first_fields = non_comment[0].split("\t")
+    is_bed = False
+    if not has_vcf_header:
+        ws_fields = non_comment[0].split()
+        if len(first_fields) < 5 and len(ws_fields) >= 3:
+            try:
+                int(ws_fields[1])
+                int(ws_fields[2])
+                is_bed = True
+            except ValueError:
+                is_bed = False
+        elif len(first_fields) >= 3:
+            try:
+                int(first_fields[1])
+                int(first_fields[2])
+                # In VCF column 3 is ID (usually not a plain end coordinate > start)
+                # while in BED column 3 is 0-based end > start and column 4 is not a REF base.
+                if len(first_fields) < 5 or (
+                    int(first_fields[2]) > int(first_fields[1])
+                    and not set(first_fields[3].upper()) <= set("ACGTN")
+                ):
+                    is_bed = True
+            except ValueError:
+                is_bed = False
+
+    if is_bed:
+        intervals: list[Interval] = []
+        for lineno, line in enumerate(lines, 1):
+            s = line.strip()
+            if not s or s.startswith(("#", "track ", "browser ")):
+                continue
+            parts = s.split()
+            if len(parts) < 3:
+                raise AnnotationError(f"BED line {lineno}: expected at least 3 columns")
+            rec_chrom = parts[0]
+            if chrom is not None and rec_chrom != chrom:
+                continue
+            try:
+                start = int(parts[1]) - offset
+                end = int(parts[2]) - offset
+            except ValueError as exc:
+                raise AnnotationError(f"BED line {lineno}: bad coordinates") from exc
+            if end <= 0:
+                continue
+            iv = Interval(max(0, start), max(0, end))
+            if len(iv) > 0:
+                intervals.append(iv.pad(pad) if pad else iv)
+        return IntervalSet(intervals), []
+
+    variants = list(
+        parse_vcf(
+            lines,
+            chrom=chrom,
+            samples=samples,
+            heterozygous_only=heterozygous_only,
+            offset=offset,
+        )
+    )
+    return variants_to_intervals(variants, pad=pad), variants
+
+
 def summarise(variants: Iterable[Variant]) -> dict[str, int]:
     """Counts by variant class, for the run log."""
     out: dict[str, int] = {}

@@ -135,7 +135,7 @@ class TestIndexHtml:
         from danioprime.sequence import read_single_fasta  # noqa: PLC0415
 
         pairs = [
-            ("g-targets", "demogenea_locus.fa"),
+            ("g-targets", "kars1_locus.fa"),
             ("x-targets", "myo7aa_locus.fa"),
         ]
         for field, fasta in pairs:
@@ -146,6 +146,64 @@ class TestIndexHtml:
             assert 0 < start < end <= len(locus.seq), (
                 f"{field} is {start}-{end}, outside {fasta} ({len(locus.seq)} nt)"
             )
+
+    def test_brand_logo_links_home(self, html):
+        assert re.search(r'<a\b[^>]*id="brand-home"[^>]*href="#genotype"', html) or re.search(
+            r'<a\b[^>]*href="#genotype"[^>]*id="brand-home"', html
+        ), "brand logo should be a clickable link to #genotype home"
+        for asset in ("logo.png", "logo-dark.png", "favicon.png"):
+            assert f"./{asset}" in html, f"{asset} not referenced in web/index.html"
+            assert (DOCS / asset).exists(), f"docs/{asset} missing"
+
+    def test_primer_and_product_size_in_main_panel(self, html):
+        assert 'id="size-card"' in html
+        for key in (
+            "min_length", "opt_length", "max_length",
+            "min_product_size", "opt_product_size", "max_product_size",
+        ):
+            assert f'data-tunable="{key}"' in html, f"{key} should be visible in #size-card"
+
+    def test_upgraded_workbench_controls(self, html):
+        for marker in (
+            'id="hero-demo-btn"',
+            'id="history-btn"',
+            'id="history-drawer"',
+            'id="g-sgrna"',
+            'id="d-sgrna"',
+            'id="a-sgrna"',
+            'id="j-sgrna"',
+            'id="custom-tails-row"',
+            'id="print-sheet"',
+            "data-gel-pct",
+            "data-copy-oligo",
+            "data-copy-amp",
+            'id="j-example-sel"',
+        ):
+            assert marker in html, f"{marker} missing from web/index.html"
+
+    def test_verified_geneweld_knockin_examples_design_cleanly(self):
+        from danioprime.webapp import run
+
+        for loc, cas, ha in (
+            ("tyr_exon4_locus.fa", "pgtag_gal4vp16_bactin.fa", 24),
+            ("aqp1a1_exon1_locus.fa", "pgtag_gal4vp16_bactin.fa", 48),
+            ("aqp1a1_exon1_locus.fa", "pgtag_egfp_sv40.fa", 48),
+        ):
+            r = run(
+                {
+                    "mode": "junction",
+                    "template": (ROOT / "examples" / loc).read_text(),
+                    "cassette": (ROOT / "examples" / cas).read_text(),
+                    "insert_at": 1100,
+                    "homology_arm": ha,
+                    "genomic_flank": 500,
+                    "cassette_depth": 400,
+                    "preset": "genotyping-gel",
+                }
+            )
+            assert r["ok"], f"{loc}+{cas}: {r.get('error')}"
+            assert any("_5p_" in p["name"] for p in r["pairs"])
+            assert any("_3p_" in p["name"] for p in r["pairs"])
 
     def test_the_cut_site_inputs_are_gone(self, html):
         """They would send payload keys the backend no longer reads."""
@@ -187,6 +245,9 @@ class TestIndexHtml:
 
     def test_page_carries_the_validation_caveat(self, html):
         assert "Not validated against bench outcomes" in html
+
+    def test_no_github_references_in_web_ui(self, html):
+        assert "github" not in html.lower(), "web UI should not contain GitHub references"
 
     def test_no_external_script_beyond_pyodide(self, html):
         srcs = re.findall(r'<script[^>]*\ssrc="([^"]+)"', html)

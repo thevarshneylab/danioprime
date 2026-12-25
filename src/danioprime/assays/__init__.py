@@ -2,6 +2,13 @@
 
 from .dcaps import DcapsAssay, DcapsPrimer, design_dcaps
 from .enzymes import DEFAULT_ENZYMES, Enzyme, digest_fragments, find_sites, load_enzymes
+from .geneweld import (
+    PGTAG_JUNCTION_PREFIX,
+    PGTAG_UGRNA,
+    GeneWeldDonorDesign,
+    HomologyOligo,
+    design_geneweld_donor,
+)
 from .genotyping import (
     DEFAULT_EXPECTED_INDELS,
     GenotypingDesign,
@@ -33,6 +40,8 @@ from .tails import (
 
 __all__ = [
     "DEFAULT_ENZYMES",
+    "PGTAG_JUNCTION_PREFIX",
+    "PGTAG_UGRNA",
     "RIBOPROBE_SCHEMES",
     "SCHEME_DESCRIPTIONS",
     "TAILS",
@@ -42,6 +51,8 @@ __all__ = [
     "DcapsAssay",
     "DcapsPrimer",
     "Enzyme",
+    "GeneWeldDonorDesign",
+    "HomologyOligo",
     "InSituDesign",
     "GenotypingDesign",
     "OrderItem",
@@ -52,6 +63,7 @@ __all__ = [
     "assess_gdna_protection",
     "assess_probe",
     "design_dcaps",
+    "design_geneweld_donor",
     "design_genotyping",
     "design_insitu",
     "design_junction_pcr",

@@ -209,6 +209,35 @@ class TestGenotypeMode:
         assert r["pairs"][0]["forward"].startswith("TGTAAAACGACGGCCAGT".lower())
         assert any("Three-primer" in n for n in r["order_notes"])
 
+    def test_custom_tails_amplicon_and_cut_site_marker(self, locus_text):
+        header, seq = locus_text.split("\n", 1)
+        # Soft-mask a 20 bp repeat stretch inside the target region.
+        masked = f"{header}\n{seq[:1490]}{seq[1490:1510].lower()}{seq[1510:]}"
+        r = run(
+            {
+                "mode": "genotype",
+                "template": masked,
+                "targets": "1450-1550",
+                "tails": "custom",
+                "custom_forward_tail": "GAATTC",
+                "custom_reverse_tail": "AAGCTT",
+                "cut_site": 1500,
+                "sgrna_label": "+ SpCas9 PAM TGG",
+            }
+        )
+        assert r["ok"], r.get("error")
+        p = r["pairs"][0]
+        assert p["forward_tail"] == "Custom_F"
+        assert p["reverse_tail"] == "Custom_R"
+        assert p["forward"].startswith("gaattc")
+        assert p["reverse"].startswith("aagctt")
+        assert len(p["amplicon_seq"]) == p["product_size"]
+        assert p["amplicon_end"] - p["amplicon_start"] + 1 == p["product_size"]
+        assert any(ch.islower() for ch in p["amplicon_seq"]), "repeat soft-masking preserved"
+        assert r["viz"]["tail_shift"] == 12
+        assert r["viz"]["cut_site"] == 1500
+        assert r["viz"]["sgrna_label"] == "+ SpCas9 PAM TGG"
+
 
 class TestQpcrMode:
     @pytest.fixture
@@ -553,3 +582,15 @@ class TestUiMetadata:
 
     def test_metadata_is_json_serialisable(self):
         json.dumps(ui_metadata())
+
+    def test_preset_defaults_exposed_for_every_preset(self):
+        meta = ui_metadata()
+        pdefs = meta["preset_defaults"]
+        assert "default" in pdefs
+        for preset in meta["presets"]:
+            name = preset["name"]
+            assert name in pdefs, f"{name} missing from preset_defaults"
+            assert set(pdefs[name]) == set(TUNABLE)
+        assert pdefs["qpcr"]["opt_product_size"] == 110
+        assert pdefs["genotyping-gel"]["opt_product_size"] == 320
+        assert pdefs["insitu-probe"]["opt_product_size"] == 900

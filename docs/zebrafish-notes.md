@@ -85,18 +85,21 @@ Every published set above is on danRer11 (GRCz11). If you are working in GRCz12t
 
 ## Reference assemblies and coordinates
 
-GRCz11 (May 2017) was the reference for many years, at roughly 1.37 Gb. It has now been superseded: complete *de novo* assemblies from homozygous TU and AB material produced **GRCz12tu** and **GRCz12ab**, each around 1.4 Gb — roughly 100 Mb more sequence than GRCz11, including a large amount of previously unassembled material — and both have been elevated to reference status. ZFIN has moved to GRCz12tu for genomic data.
+GRCz11 (May 2017, ~1.37 Gb) was the reference for many years. It has now been superseded by telomere-to-telomere *de novo* assemblies:
+
+- **`GRCz12tu`** (`GCF_049306965.2` / `GCA_049306965.1`, ~1.45 Gb): current ZFIN / NHGRI telomere-to-telomere **Tübingen (TU)** reference.
+- **`GRCz13ab`** (`GCF_052040795.2` / `GCA_052040795.2`): telomere-to-telomere **AB** strain reference.
 
 ### What this means for you
 
-**Coordinates are not transferable between GRCz11 and GRCz12tu.** Shifts of tens to hundreds of kilobases are normal. Positions in an old lab notebook, an old VCF, or an old BED file will silently point somewhere else.
+**Coordinates are not transferable between GRCz11, GRCz12tu, and GRCz13ab.** Shifts of tens to hundreds of kilobases are normal. Positions in an old lab notebook, an old VCF, or an old BED file will silently point somewhere else.
 
 Practical guidance:
 
-- Prefer **identifiers over coordinates** wherever possible: gene symbols, ZFIN IDs, Ensembl transcript IDs. `danioprime` takes transcripts by ID from a GTF for exactly this reason.
-- When you must convert, use liftOver chain files for the specific assembly pair, and **spot-check** the result by confirming the sequence at the new coordinates is what you expect.
-- Keep the assembly name in your file names and primer records. `kcnh6a_F_GRCz12tu.txt` costs nothing now and saves a day later.
-- Use `--template-offset` so a VCF or BED in genome coordinates lines up with a template you cut out of a contig, and `--bed-out` to push primer footprints back into genome coordinates for browser inspection.
+- **Fetch directly on `GRCz12tu` or `GRCz13ab`**: `danioprime fetch myo7aa --source ncbi --assembly GRCz12tu` (or use the live fetch bar in the web workbench, which routes via NCBI Datasets v2 + UCSC GenArk hubs).
+- **Dual-Strain TU × AB proofing**: Most labs maintain AB, TU, or AB×TU hybrids. Pass `--secondary-strain GRCz13ab_locus.fa` alongside a `GRCz12tu` template (or toggle **Dual-Strain TU×AB** in the browser) to automatically mask TU-vs-AB SNPs/indels and grade every primer pair as `INVARIANT`, `SIZE_SHIFT`, `MISMATCH`, or `FAIL`.
+- **Audit legacy GRCz11 primers**: Use `danioprime migrate --primers old_primers.tsv --template GRCz12tu_locus.fa --redesign-failed` to check whether lab-stock primers still prime cleanly on `GRCz12tu`/`GRCz13ab`, detect amplicon size shifts, and auto-design drop-in replacements for broken pairs.
+- Keep the assembly name in your file names and primer records, and use `--template-offset` + `--bed-out` to round-trip coordinates cleanly.
 
 ---
 
@@ -106,15 +109,17 @@ The presets are starting points shaped by what the readout actually requires. An
 
 ### `genotyping-gel` (180-600 bp)
 
-Standard indel genotyping. The thing to notice is the **resolution limit**: on a 300 bp product, a 2% agarose gel does not reliably separate a few-base indel from wild type by eye. `danioprime` warns when the predicted allele sizes are not gel-resolvable, and then the options are a shorter product, PAGE, fragment analysis, or a dCAPS digest.
+Standard indel genotyping. The thing to notice is the **resolution limit**: on a 300 bp product, a 2% agarose gel does not reliably separate a few-base indel from wild type by eye. `danioprime` warns when the predicted allele sizes are not gel-resolvable, and then the options are a shorter product, PAGE, fragment analysis (`genotyping-fluorescent`), natural CAPS / dCAPS, or enzyme-free **Tetra-Primer ARMS-PCR** (`arms`).
 
-### `genotyping-fluorescent` (90-300 bp)
+### `genotyping-fluorescent` (90-300 bp) & `multiplex`
 
-For fragment analysis. Pair it with `--tails fluorescent`, which emits the **three** oligos the system needs: an M13F-tailed forward primer, a pig-tailed reverse primer, and one fluorophore-labelled M13F primer. That last oligo is shared across every M13F-tailed assay in the lab, so it is listed once per order sheet rather than once per assay, and it should be costed that way.
+For fragment analysis / CRISPR-STAT (Varshney et al. 2015; Carrington et al. 2015). Pair it with `--tails fluorescent`, which emits the **three** oligos the system needs: an M13F-tailed forward primer, a pig-tailed reverse primer, and one fluorophore-labelled M13F primer shared across every assay in the lab.
 
-The pig-tail (`GTTTCTT`) forces complete non-templated 3' A addition, so peaks come out as a single size rather than a ±1 nt doublet. Without it, scoring a 1 bp indel is guesswork.
+The pig-tail (`GTTTCTT`) forces complete non-templated 3' A addition, so peaks come out as a single size rather than a ±1 nt doublet. Reported amplicon sizes exclude the tails; `danioprime` automatically reports exact **tailed peak sizes (+25 bp)** and suppresses the agarose gel warning when fluorescent mode is active. Use `danioprime multiplex` to design 2–6 loci in one tube with guaranteed non-overlapping ±15 bp capillary peak windows.
 
-Reported product sizes exclude the tails — add 18 nt and 7 nt to predict peak positions.
+### `sanger-editr` (450-900 bp) & `long-range` (1200-3500 bp)
+
+`sanger-editr` gives ~150+ bp of clean sequencing trace on both sides of a CRISPR/base-edit lesion for ICE, TIDE, and EditR deconvolution. `long-range` brackets large deletions and knock-in cassettes. For NGS amplicon sequencing, pair `amplicon-seq` with `--tails illumina-nextera` or `--tails nanopore-barcoding` and export `--crispresso-out`.
 
 ### `qpcr` (70-160 bp, tight Tm window)
 

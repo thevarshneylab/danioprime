@@ -8,6 +8,7 @@
 
 # Generated and binary artefacts: never translate these.
 *.whl binary
+*.png binary
 docs/examples.js text eol=lf
 docs/.nojekyll  text eol=lf
 

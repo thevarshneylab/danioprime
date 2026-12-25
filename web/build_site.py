@@ -35,12 +35,25 @@ EXAMPLES = ROOT / "examples"
 
 #: Example files the page offers through its "load example" buttons.
 BUNDLED = (
-    # The one real locus: 1 kb of Danio rerio chr18 (danRer11) at myo7aa.
+    # Real Danio rerio sequences: kars1 (GRCz12tu chr7 exons 4-6 & spliced cDNA)
+    # and myo7aa (danRer11 chr18 exon 24).
+    "kars1_locus.fa",
+    "kars1_transcript.fa",
     "myo7aa_locus.fa",
+    "tyr_exon4_locus.fa",
+    "aqp1a1_exon1_locus.fa",
+    "pgtag_gal4vp16_bactin.fa",
+    "pgtag_egfp_sv40.fa",
+    "mitfa_w2_locus.fa",
+    "slc24a5_b1_locus.fa",
+    "sox9a_transcript.fa",
+    "sox9b_transcript.fa",
     "demogenea_locus.fa",
     "demogeneb_locus.fa",
     "demogenea_transcript.fa",
     "demogeneb_transcript.fa",
+    "strain_variants.vcf",
+    "reporter_cassette.fa",
 )
 
 NOJEKYLL_NOTE = (
@@ -87,6 +100,11 @@ def planned_files() -> dict[str, bytes]:
     wheel = wheel_path()
     return {
         "index.html": (WEB / "index.html").read_bytes(),
+        "worker.js": (WEB / "worker.js").read_bytes(),
+        "favicon.svg": (WEB / "favicon.svg").read_bytes(),
+        "favicon.png": (WEB / "favicon.png").read_bytes(),
+        "logo.png": (WEB / "logo.png").read_bytes(),
+        "logo-dark.png": (WEB / "logo-dark.png").read_bytes(),
         "examples.js": render_examples_js().encode(),
         wheel.name: wheel.read_bytes(),
         ".nojekyll": NOJEKYLL_NOTE.encode(),
