@@ -192,6 +192,7 @@ TAILS: dict[str, Tail] = {
 #: negative control.
 TAIL_SCHEMES: dict[str, dict[str, str]] = {
     "fluorescent": {"forward": "M13F", "reverse": "pigtail"},
+    "m13f-forward": {"forward": "M13F"},
     "m13-sequencing": {"forward": "M13F", "reverse": "M13R"},
     "illumina-nextera": {"forward": "Nextera_F", "reverse": "Nextera_R"},
     "nanopore-barcoding": {"forward": "ONT_F", "reverse": "ONT_R"},
@@ -212,6 +213,7 @@ TAIL_SCHEMES: dict[str, dict[str, str]] = {
 
 SCHEME_DESCRIPTIONS: dict[str, str] = {
     "fluorescent": "M13F-tailed forward + pig-tailed reverse; needs a labelled M13F oligo too",
+    "m13f-forward": "M13F (TGTAAAACGACGGCCAGT) on forward primer only; reverse primer untailed",
     "m13-sequencing": "M13F/M13R tails so one pair of sequencing primers serves every amplicon",
     "illumina-nextera": "Illumina Nextera Read1/Read2 overhangs for 2-step MiSeq / CRISPResso2 indexing",
     "nanopore-barcoding": "Oxford Nanopore universal tails for EXP-PBC001 / EXP-PBC096 PCR barcoding",
@@ -448,6 +450,13 @@ def reaction_plan(pairs: Iterable[PrimerPair], scheme: str = "none") -> Reaction
             "Gel-purify or column-clean the product before transcription: residual primers "
             "and dNTPs carry over and depress yield."
         )
+    if scheme == "m13f-forward":
+        plan.notes.append(
+            "M13F (TGTAAAACGACGGCCAGT, +18 nt) is added to the 5' end of the forward "
+            "primer only; the reverse primer is untailed. Use universal M13F for "
+            "Sanger sequencing from the forward end, or add a labelled M13F third "
+            "primer for fluorescent fragment analysis (+18 bp peak shift)."
+        )
     if scheme == "m13-sequencing":
         plan.notes.append(
             "Sequence the product with the universal M13F/M13R primers rather than "
@@ -491,6 +500,11 @@ def pcr_setup_summary(
             "Varshney et al. (2015) 3-primer fluorescent mix (20 uL rxn): "
             "0.08 uM M13F-tailed F : 0.32 uM 6-FAM-M13F : 0.32 uM pig-tailed R "
             "(1:4:4 molar ratio; 6-FAM peak shifts by +25 bp)"
+        )
+    elif scheme == "m13f-forward":
+        primer_mix = (
+            "M13F-forward mix: 0.4-0.5 uM M13F-F + 0.4-0.5 uM untailed R (Sanger), "
+            "or 1:4:4 with 6-FAM-M13F (+18 bp shift)"
         )
     else:
         primer_mix = "Standard 2-primer mix: 0.4-0.5 uM Forward + 0.4-0.5 uM Reverse"

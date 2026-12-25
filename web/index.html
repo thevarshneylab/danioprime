@@ -2591,14 +2591,15 @@ function renderAssayPreview(r, pairIdx) {
         ]
       );
     }
+    const tailLabel = shift > 0 ? ` (${wt} bp w/ +${shift} bp tail)` : ` (${best.product_size} bp)`;
     return renderGelSvg(
-      `Virtual 2% Agarose Gel — ${best.name} (${best.product_size} bp)`,
+      `Virtual 2% Agarose Gel — ${best.name}${tailLabel}`,
       [
         { label: "L", bands: [100, 200, 300, 400, 500, 700, 1000], isLadder: true },
-        { label: "WT", bands: [best.product_size] },
-        { label: "-10 bp", bands: [Math.max(50, best.product_size - 10)] },
-        { label: "-2 bp", bands: [Math.max(50, best.product_size - 2)], highlight: true },
-        { label: "+10 bp", bands: [best.product_size + 10] },
+        { label: "WT", bands: [wt] },
+        { label: "-10 bp", bands: [Math.max(50, wt - 10)] },
+        { label: "-2 bp", bands: [Math.max(50, wt - 2)], highlight: true },
+        { label: "+10 bp", bands: [wt + 10] },
       ]
     );
   }
