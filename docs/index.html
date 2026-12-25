@@ -1082,6 +1082,268 @@ footer p { margin: 4px 0; max-width: 92ch; }
   .oligo { grid-template-columns: 22px 1fr; }
   .oligo .num { grid-column: 2; text-align: left; }
 }
+
+/* =========================================================================
+   New Workbench Enhancements: Hero CTA, sgRNA, Custom Tails, Tooltips,
+   Virtual Gel Controls, Amplicon Viewer, History Drawer & Print Protocol
+   ========================================================================= */
+.hero-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.hero-cta {
+  border: 0;
+  border-radius: 8px;
+  background: var(--blue);
+  color: #fff;
+  padding: 8.5px 15px;
+  font: 700 13px var(--sans);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(22, 78, 155, 0.24);
+  transition: background 0.14s ease, transform 0.08s ease;
+}
+.hero-cta:hover:not(:disabled) { background: var(--blue-hover); }
+.hero-cta:active:not(:disabled) { transform: translateY(1px); }
+.hero-cta:disabled { opacity: 0.5; cursor: not-allowed; }
+.hero-cta-hint { font-size: 12px; color: var(--ink-soft); }
+
+.sgrna-box {
+  background: var(--bg);
+  border: 1px dashed var(--blue-border);
+  border-radius: 7px;
+  padding: 7px 9px;
+  margin-bottom: 8px;
+}
+.sgrna-box label { margin-top: 0; font-size: 11.5px; color: var(--blue); }
+.sgrna-row { display: flex; gap: 6px; align-items: center; }
+.sgrna-row input { flex: 1; font-family: var(--mono); font-size: 12px; }
+.sgrna-status {
+  margin-top: 5px;
+  font: 600 11px var(--mono);
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+.sgrna-status.ok { color: var(--ok); }
+.sgrna-status.bad { color: var(--red); }
+
+.custom-tails {
+  margin-top: 8px;
+  padding: 8px 9px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--blue-border);
+}
+.custom-tails .ct-title {
+  font: 700 11px var(--sans);
+  color: var(--blue);
+  margin: 0 0 4px;
+}
+.custom-tails input { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; }
+
+.ohnolog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--red-border);
+  background: var(--red-soft);
+  color: var(--red);
+  font: 700 11px var(--sans);
+  cursor: pointer;
+}
+.ohnolog-chip:hover { background: var(--red); color: #fff; }
+.ohnolog-chip:disabled { opacity: 0.55; cursor: wait; }
+
+.vizbox { position: relative; }
+.viz-tip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 12;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: 600 11px/1.35 var(--mono);
+  white-space: pre-line;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.32);
+  max-width: 260px;
+}
+.vizbox svg [data-tip] { cursor: pointer; }
+
+.gel-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.gel-pill {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink-soft);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font: 600 10.5px var(--sans);
+  cursor: pointer;
+}
+.gel-pill.active {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: var(--blue-border);
+}
+.gel-indel-input {
+  width: 68px !important;
+  padding: 2px 6px !important;
+  font: 600 10.5px var(--mono) !important;
+  border-radius: 5px !important;
+  background: var(--panel) !important;
+}
+
+.oligo { grid-template-columns: 24px 1fr auto auto; }
+.copy-oligo {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-soft);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font: 600 10.5px var(--sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy-oligo:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+
+.amp-details { margin-top: 7px; font-size: 11.5px; }
+.amp-details summary { cursor: pointer; color: var(--blue); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.amp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 4px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.amp-seq {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px 10px;
+  word-break: break-all;
+  color: var(--ink);
+}
+.amp-fwd {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-bottom: 2px solid var(--blue);
+  font-weight: 700;
+  padding: 0 1px;
+}
+.amp-rev {
+  background: var(--red-soft);
+  color: var(--red);
+  border-bottom: 2px solid var(--red);
+  font-weight: 700;
+  padding: 0 1px;
+}
+.amp-rep { color: var(--amber); font-style: italic; }
+
+.history-wrap { position: relative; }
+.hist-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 4px;
+  border-radius: 99px;
+  background: var(--blue);
+  color: #fff;
+  font: 700 10px var(--mono);
+}
+.history-drawer {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  max-height: 400px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+  padding: 10px;
+  z-index: 40;
+}
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 7px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+  font: 700 12px var(--sans);
+}
+.history-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line-soft);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  display: block;
+}
+.history-item:hover { border-color: var(--blue-border); background: var(--blue-soft); }
+.history-item .hi-top { display: flex; justify-content: space-between; gap: 6px; font: 700 12px var(--sans); }
+.history-item .hi-mode {
+  font: 700 10px var(--mono);
+  text-transform: uppercase;
+  color: var(--red);
+  background: var(--red-soft);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.history-item .hi-sub { font: 500 11px var(--mono); color: var(--ink-soft); margin-top: 3px; }
+
+#print-sheet { display: none; }
+@media (max-width: 768px) {
+  .oligo { grid-template-columns: 22px 1fr auto; }
+  .oligo .num { grid-column: 2 / span 2; text-align: left; }
+}
+@media print {
+  body { background: #fff !important; color: #111 !important; }
+  header.topbar, #boot, main.workbench, footer { display: none !important; }
+  #print-sheet {
+    display: block !important;
+    padding: 12px 18px;
+    font: 12px/1.45 system-ui, -apple-system, sans-serif;
+    color: #111;
+  }
+  #print-sheet h1 { font-size: 18px; margin: 0 0 2px; color: #164e9b; }
+  #print-sheet .ps-meta { font-size: 11px; color: #475569; margin: 0 0 12px; }
+  #print-sheet h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #164e9b; margin: 14px 0 6px; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; }
+  #print-sheet table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 8px; }
+  #print-sheet th, #print-sheet td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
+  #print-sheet th { background: #f1f5f9; font-size: 10.5px; }
+  #print-sheet td.mono { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+  #print-sheet .ps-viz { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin: 8px 0; }
+  #print-sheet .vizbox { border: 1px solid #cbd5e1; padding: 8px; border-radius: 6px; break-inside: avoid; }
+  #print-sheet .gel-controls { display: none !important; }
+  #print-sheet svg { width: 100%; height: auto; }
+}
 </style>
 </head>
 <body>
@@ -1115,6 +1377,16 @@ footer p { margin: 4px 0; max-width: 92ch; }
 
     <div class="top-right">
       <span class="status-chip booting" id="ver-chip"><span class="status-dot"></span><span id="ver">booting…</span></span>
+      <div class="history-wrap">
+        <button type="button" class="icon-btn" id="history-btn" title="Recent runs (stored in this browser)" aria-expanded="false">History<span class="hist-count" id="hist-count" hidden>0</span></button>
+        <div class="history-drawer" id="history-drawer" hidden>
+          <div class="history-head">
+            <span>Recent Runs</span>
+            <button type="button" class="link danger" id="history-clear">Clear</button>
+          </div>
+          <div id="history-list"></div>
+        </div>
+      </div>
       <button type="button" class="icon-btn" id="theme-toggle" title="Toggle light/dark theme" aria-label="Toggle theme">Theme</button>
       <a href="https://github.com/thevarshneylab/danioprime" class="icon-btn">GitHub</a>
     </div>
@@ -1158,6 +1430,13 @@ footer p { margin: 4px 0; max-width: 92ch; }
       </div>
 
       <div class="input-card">
+        <div class="sgrna-box">
+          <label for="g-sgrna">Auto-Target from sgRNA / Motif <span class="hint">(optional · 17–30 nt)</span></label>
+          <div class="sgrna-row">
+            <input type="text" id="g-sgrna" data-sgrna-mode="genotype" placeholder="Paste 20-nt sgRNA spacer (auto-finds PAM &amp; cut site)" spellcheck="false">
+          </div>
+          <div class="sgrna-status" id="g-sgrna-status" hidden></div>
+        </div>
         <label for="g-targets">Target Region to Bracket <span class="hint">— e.g. 550-715</span></label>
         <input type="text" id="g-targets" placeholder="550-715" spellcheck="false">
         <label for="g-preset">Preset</label>
@@ -1195,6 +1474,13 @@ footer p { margin: 4px 0; max-width: 92ch; }
         </div>
 
         <div class="input-card">
+          <div class="sgrna-box">
+            <label for="d-sgrna">Auto-Locate Variant from sgRNA / Motif <span class="hint">(optional)</span></label>
+            <div class="sgrna-row">
+              <input type="text" id="d-sgrna" data-sgrna-mode="dcaps" placeholder="Paste sgRNA or flanking motif to set position" spellcheck="false">
+            </div>
+            <div class="sgrna-status" id="d-sgrna-status" hidden></div>
+          </div>
           <div class="row">
             <div><label for="d-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="d-pos" min="1" placeholder="633"></div>
             <div><label for="d-base">Alt base</label><select id="d-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
@@ -1230,6 +1516,13 @@ footer p { margin: 4px 0; max-width: 92ch; }
         </div>
 
         <div class="input-card">
+          <div class="sgrna-box">
+            <label for="a-sgrna">Auto-Locate Variant from sgRNA / Motif <span class="hint">(optional)</span></label>
+            <div class="sgrna-row">
+              <input type="text" id="a-sgrna" data-sgrna-mode="arms" placeholder="Paste sgRNA or flanking motif to set position" spellcheck="false">
+            </div>
+            <div class="sgrna-status" id="a-sgrna-status" hidden></div>
+          </div>
           <div class="row">
             <div><label for="a-pos">Variant pos <span class="hint">1-based</span></label><input type="number" id="a-pos" min="1" placeholder="633"></div>
             <div><label for="a-base">Alt base</label><select id="a-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
@@ -1383,6 +1676,13 @@ footer p { margin: 4px 0; max-width: 92ch; }
       </div>
 
       <div class="input-card">
+        <div class="sgrna-box">
+          <label for="j-sgrna">Auto-Locate Insertion Cut Site from sgRNA <span class="hint">(optional)</span></label>
+          <div class="sgrna-row">
+            <input type="text" id="j-sgrna" data-sgrna-mode="junction" placeholder="Paste 20-nt sgRNA spacer to auto-fill insertion pos" spellcheck="false">
+          </div>
+          <div class="sgrna-status" id="j-sgrna-status" hidden></div>
+        </div>
         <div class="row">
           <div><label for="j-insert">Insertion pos <span class="hint">1-based</span></label><input type="number" id="j-insert" min="1" placeholder="633"></div>
           <div><label for="j-harm">Homology arm (bp)</label><input type="number" id="j-harm" value="48" min="0"></div>
@@ -1553,6 +1853,15 @@ footer p { margin: 4px 0; max-width: 92ch; }
       </div>
     </section>
 
+    <!-- REUSABLE CUSTOM 5' TAIL INPUTS (mounted beneath active select[data-tails] when set to "custom") -->
+    <div class="custom-tails" id="custom-tails-row" hidden>
+      <div class="ct-title">Custom 5′ Overhang Tails <span class="hint">(5′→3′ DNA, leave either blank)</span></div>
+      <div class="row">
+        <div><label for="custom-tail-f">Forward 5′ tail</label><input type="text" id="custom-tail-f" placeholder="e.g. GAATTC" spellcheck="false"></div>
+        <div><label for="custom-tail-r">Reverse 5′ tail</label><input type="text" id="custom-tail-r" placeholder="e.g. AAGCTT" spellcheck="false"></div>
+      </div>
+    </div>
+
     <!-- VISIBLE PRIMER & PRODUCT SIZE CARD (mounted directly above active Run button) -->
     <div class="input-card size-card" id="size-card" hidden>
       <div class="size-group" id="primer-size-group">
@@ -1642,6 +1951,11 @@ footer p { margin: 4px 0; max-width: 92ch; }
         <h2>Precision zebrafish primer &amp; probe design</h2>
         <p>Select an assay on the left or fetch any zebrafish gene directly on <strong>GRCz12tu</strong> / <strong>GRCz13ab</strong> in the top bar. In static GitHub Pages mode the pure-Python wheel runs locally inside a WebAssembly worker — <strong>no sequence you paste ever leaves this machine</strong> (optional live genome fetch only requests the gene/region you query). When hosted with <code>danioprime serve</code> (Cloud Run), the same interface automatically uses the native Python server.</p>
 
+        <div class="hero-cta-row">
+          <button type="button" class="hero-cta" id="hero-demo-btn">▶ Run real kars1 example →</button>
+          <span class="hero-cta-hint">Loads <em>Danio rerio</em> <code>kars1</code> (GRCz12tu chr7, Exon 4) &amp; designs genotyping primers immediately</span>
+        </div>
+
         <div class="feature-grid">
           <div class="feature-card"><strong>GRCz12tu &amp; GRCz13ab Native</strong><span>Fetch telomere-to-telomere TU &amp; AB loci directly via NCBI Datasets &amp; UCSC GenArk and proof primers across both strains.</span></div>
           <div class="feature-card red-accent"><strong>Point-Edit Suite (CAPS / dCAPS / ARMS)</strong><span>Checks 0-mismatch natural CAPS first, designs Tm-calibrated dCAPS, or builds enzyme-free 4-primer ARMS-PCR with virtual gels.</span></div>
@@ -1658,6 +1972,8 @@ danioprime serve --port 8080</pre>
     <div id="out" hidden></div>
   </div>
 </main>
+
+<section id="print-sheet" aria-hidden="true"></section>
 
 <footer>
   <p><strong>Not validated against bench outcomes.</strong> Algorithms are unit- and property-tested against nearest-neighbour thermodynamics and published HCR/tail sequences, but treat every design as a well-reasoned starting point and verify critical assays.</p>
@@ -1885,6 +2201,17 @@ function buildForms() {
       updateBadges();
     });
   }
+  for (const sel of document.querySelectorAll("select[data-preset]")) {
+    sel.addEventListener("change", () => {
+      syncPresetPlaceholders();
+      if (currentRunMode() === "genotype" && $("g-sgrna")?.value.trim()) scanSgRNA("genotype");
+    });
+  }
+  for (const sel of document.querySelectorAll("select[data-tails]")) {
+    sel.addEventListener("change", placeCustomTails);
+  }
+  syncPresetPlaceholders();
+  placeCustomTails();
   restoreTabOverrides(currentRunMode());
   updateBadges();
 }
@@ -1893,6 +2220,169 @@ const SIZE_KEYS_SET = new Set([
   "min_length", "opt_length", "max_length",
   "min_product_size", "opt_product_size", "max_product_size",
 ]);
+
+function syncPresetPlaceholders() {
+  if (!meta) return;
+  const mode = currentRunMode();
+  const prefix = FIELD_PREFIX[mode];
+  const presetName = (prefix && $(`${prefix}-preset`)?.value) || "default";
+  const defs = meta.preset_defaults?.[presetName] || meta.defaults || {};
+  for (const el of document.querySelectorAll("[data-tunable]")) {
+    const k = el.dataset.tunable;
+    if (defs[k] != null) el.placeholder = String(defs[k]);
+  }
+}
+
+// Per-tab custom 5' tails (Forward / Reverse overhangs)
+const tabCustomTails = {};
+function saveCustomTails(mode) {
+  const row = $("custom-tails-row");
+  if (!row || row.hidden) return;
+  tabCustomTails[mode] = {
+    f: $("custom-tail-f").value.trim(),
+    r: $("custom-tail-r").value.trim(),
+  };
+}
+function placeCustomTails() {
+  const row = $("custom-tails-row");
+  if (!row) return;
+  const mode = currentRunMode();
+  const prefix = FIELD_PREFIX[mode];
+  const sel = prefix ? $(`${prefix}-tails`) : null;
+  if (!sel || sel.value !== "custom") {
+    row.hidden = true;
+    return;
+  }
+  sel.insertAdjacentElement("afterend", row);
+  const saved = tabCustomTails[mode] || { f: "", r: "" };
+  $("custom-tail-f").value = saved.f || "";
+  $("custom-tail-r").value = saved.r || "";
+  row.hidden = false;
+}
+for (const id of ["custom-tail-f", "custom-tail-r"]) {
+  $(id)?.addEventListener("input", () => saveCustomTails(currentRunMode()));
+}
+
+// sgRNA / Target Motif Auto-Scanner (+ and - strands, SpCas9 NGG & Cas12a TTTV PAMs)
+const tabCutSites = {};
+function extractFirstSeq(raw) {
+  let seq = "";
+  let started = false;
+  for (const ln of String(raw || "").split(/\r?\n/)) {
+    const s = ln.trim();
+    if (!s) continue;
+    if (s.startsWith(">")) {
+      if (started) break;
+      started = true;
+      continue;
+    }
+    started = true;
+    seq += s.replace(/[^A-Za-z]/g, "");
+  }
+  return seq.toUpperCase();
+}
+function revComp(s) {
+  const comp = { A: "T", T: "A", C: "G", G: "C", N: "N" };
+  let out = "";
+  for (let i = s.length - 1; i >= 0; i--) out += comp[s[i]] || "N";
+  return out;
+}
+function scanSgRNA(mode) {
+  const pfx = FIELD_PREFIX[mode];
+  const inp = pfx ? $(`${pfx}-sgrna`) : null;
+  const st = pfx ? $(`${pfx}-sgrna-status`) : null;
+  const tplEl = pfx ? $(`${pfx}-template`) : null;
+  if (!inp || !st || !tplEl) return;
+  const raw = inp.value.trim().toUpperCase().replace(/U/g, "T").replace(/[^ACGT]/g, "");
+  if (!raw) {
+    st.hidden = true;
+    delete tabCutSites[mode];
+    return;
+  }
+  st.hidden = false;
+  if (raw.length < 15) {
+    st.className = "sgrna-status";
+    st.textContent = `Enter at least 15 bases (${raw.length} nt so far)…`;
+    delete tabCutSites[mode];
+    return;
+  }
+  const tpl = extractFirstSeq(tplEl.value);
+  if (!tpl) {
+    st.className = "sgrna-status bad";
+    st.textContent = "Load or paste a locus sequence first to locate this sgRNA.";
+    delete tabCutSites[mode];
+    return;
+  }
+  const rc = revComp(raw);
+  let idx = tpl.indexOf(raw);
+  let strand = "+";
+  if (idx < 0) {
+    idx = tpl.indexOf(rc);
+    strand = "-";
+  }
+  if (idx < 0) {
+    st.className = "sgrna-status bad";
+    st.textContent = `Motif (${raw.length} nt) not found on either strand of the locus.`;
+    delete tabCutSites[mode];
+    return;
+  }
+  const start1 = idx + 1;
+  const end1 = idx + raw.length;
+  let cut1 = Math.round((start1 + end1) / 2);
+  let pamNote = "motif center";
+  if (strand === "+") {
+    const pam3 = tpl.slice(end1, end1 + 3);
+    const pam5 = tpl.slice(Math.max(0, idx - 4), idx);
+    if (/^[ACGT]GG$/.test(pam3)) {
+      cut1 = Math.max(1, end1 - 3);
+      pamNote = `SpCas9 PAM ${pam3}`;
+    } else if (/^TTT[ACG]$/.test(pam5)) {
+      cut1 = Math.min(tpl.length, start1 + 18);
+      pamNote = `Cas12a PAM ${pam5}`;
+    }
+  } else {
+    const pam5 = tpl.slice(Math.max(0, idx - 3), idx);
+    const pam3 = tpl.slice(end1, end1 + 4);
+    if (/^CC[ACGT]$/.test(pam5)) {
+      cut1 = Math.min(tpl.length, start1 + 3);
+      pamNote = `SpCas9 PAM ${revComp(pam5)}`;
+    } else if (/^[CGT]AAA$/.test(pam3)) {
+      cut1 = Math.max(1, end1 - 18);
+      pamNote = `Cas12a PAM ${revComp(pam3)}`;
+    }
+  }
+  tabCutSites[mode] = { cut: cut1, label: `${strand} ${pamNote}` };
+  if (mode === "genotype") {
+    const isSanger = /^sanger/.test($("g-preset")?.value || "");
+    const pad = isSanger ? 140 : 50;
+    const lo = Math.max(1, cut1 - pad);
+    const hi = Math.min(tpl.length, cut1 + pad);
+    $("g-targets").value = `${lo}-${hi}`;
+    st.className = "sgrna-status ok";
+    st.textContent = `✓ Found (${strand}) ${start1}–${end1} · ${pamNote} · cut @ ${cut1} bp → bracket ${lo}-${hi}${isSanger ? " (Sanger ±140 bp)" : ""}`;
+  } else if (mode === "dcaps") {
+    $("d-pos").value = cut1;
+    st.className = "sgrna-status ok";
+    st.textContent = `✓ Found (${strand}) ${start1}–${end1} · ${pamNote} → Variant pos set to ${cut1}`;
+  } else if (mode === "arms") {
+    $("a-pos").value = cut1;
+    st.className = "sgrna-status ok";
+    st.textContent = `✓ Found (${strand}) ${start1}–${end1} · ${pamNote} → Variant pos set to ${cut1}`;
+  } else if (mode === "junction") {
+    $("j-insert").value = cut1;
+    st.className = "sgrna-status ok";
+    st.textContent = `✓ Found (${strand}) ${start1}–${end1} · ${pamNote} → Insertion pos set to ${cut1}`;
+  }
+}
+for (const el of document.querySelectorAll("input[data-sgrna-mode]")) {
+  el.addEventListener("input", () => scanSgRNA(el.dataset.sgrnaMode));
+}
+for (const [taId, mode] of [["g-template", "genotype"], ["d-template", "dcaps"], ["a-template", "arms"], ["j-template", "junction"]]) {
+  $(taId)?.addEventListener("input", () => {
+    const pfx = FIELD_PREFIX[mode];
+    if ($(`${pfx}-sgrna`)?.value.trim()) scanSgRNA(mode);
+  });
+}
 
 // Live sequence length & repeat percentage badges
 function updateSeqMeta(taId) {
@@ -2051,6 +2541,9 @@ const FIELD_PREFIX = {
 };
 
 function payloadFor(mode) {
+  saveCustomTails(mode);
+  const ct = tabCustomTails[mode] || { f: "", r: "" };
+  const cs = tabCutSites[mode] || null;
   const common = {
     mode,
     preset: $(`${FIELD_PREFIX[mode]}-preset`)?.value,
@@ -2065,6 +2558,9 @@ function payloadFor(mode) {
     heterozygous_only: $("var-het").checked,
     reject_variant_overlap: $("opt-reject-var").checked,
     secondary_template: $("var-secondary").value,
+    custom_forward_tail: ct.f,
+    custom_reverse_tail: ct.r,
+    ...(cs ? { cut_site: cs.cut, sgrna_label: cs.label } : {}),
   };
   if (mode === "genotype")
     return { ...common, template: $("g-template").value, avoid: $("g-avoid").value,
@@ -2169,6 +2665,105 @@ function cancelActiveRun() {
   }
 }
 
+// Client-side Recent Runs History (browser localStorage, max 8 runs)
+const HIST_KEY = "dp_recent_runs_v1";
+let recentRuns = [];
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HIST_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(arr)) recentRuns = arr.slice(0, 8);
+  } catch { recentRuns = []; }
+  renderHistoryDrawer();
+}
+function saveHistory() {
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(recentRuns.slice(0, 8))); } catch { /* quota */ }
+}
+function recordHistory(mode, res) {
+  if (!res || !res.ok) return;
+  const title = res.stats?.template || res.pairs?.[0]?.name || mode;
+  const top = res.pairs?.[0];
+  const summary = top
+    ? `${top.product_size} bp · ${res.pairs.length} pair${res.pairs.length > 1 ? "s" : ""}`
+    : (res.tables?.[0]?.title || "completed");
+  const entry = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    mode,
+    title: String(title).slice(0, 48),
+    summary: String(summary).slice(0, 64),
+    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    result: res,
+  };
+  recentRuns = [entry, ...recentRuns.filter((x) => !(x.mode === mode && x.title === entry.title && x.summary === entry.summary))].slice(0, 8);
+  saveHistory();
+  renderHistoryDrawer();
+}
+function renderHistoryDrawer() {
+  const cnt = $("hist-count");
+  const list = $("history-list");
+  if (!cnt || !list) return;
+  cnt.hidden = recentRuns.length === 0;
+  cnt.textContent = String(recentRuns.length);
+  if (!recentRuns.length) {
+    list.innerHTML = `<div style="font-size:12px;color:var(--ink-soft);padding:6px 2px">No recent runs yet. Designed primer sets are saved locally in this browser.</div>`;
+    return;
+  }
+  list.innerHTML = recentRuns.map((h, i) => `
+    <button type="button" class="history-item" data-hist-idx="${i}">
+      <div class="hi-top"><span>${esc(h.title)}</span><span class="hi-mode">${esc(h.mode)}</span></div>
+      <div class="hi-sub">${esc(h.summary)} · ${esc(h.time)}</div>
+    </button>
+  `).join("");
+}
+$("history-btn")?.addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  const d = $("history-drawer");
+  const next = !d.hidden;
+  d.hidden = next;
+  $("history-btn").setAttribute("aria-expanded", String(!next));
+});
+$("history-clear")?.addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  recentRuns = [];
+  saveHistory();
+  renderHistoryDrawer();
+});
+$("history-list")?.addEventListener("click", (ev) => {
+  const item = ev.target.closest("button[data-hist-idx]");
+  if (!item) return;
+  const h = recentRuns[parseInt(item.dataset.histIdx, 10)];
+  if (!h) return;
+  $("history-drawer").hidden = true;
+  $("history-btn").setAttribute("aria-expanded", "false");
+  tabResults[h.mode] = h.result;
+  if (h.mode === "dcaps" || h.mode === "arms") selectTab("point", h.mode);
+  else if (h.mode === "insitu" || h.mode === "hcr") selectTab("probes", h.mode);
+  else selectTab(h.mode);
+});
+document.addEventListener("click", (ev) => {
+  const d = $("history-drawer");
+  if (d && !d.hidden && !ev.target.closest(".history-wrap")) {
+    d.hidden = true;
+    $("history-btn")?.setAttribute("aria-expanded", "false");
+  }
+});
+loadHistory();
+
+// 1-Click Hero Demo CTA: loads real kars1 and runs Genotype immediately
+$("hero-demo-btn")?.addEventListener("click", async () => {
+  const heroBtn = $("hero-demo-btn");
+  if (busy) return;
+  if (activeTab !== "genotype") selectTab("genotype");
+  const demoBtn = document.querySelector('button[data-demo="genotype"]');
+  if (demoBtn) await loadDemo("genotype", demoBtn);
+  const runBtn = document.querySelector('button.go[data-run="genotype"]');
+  if (runBtn && !runBtn.disabled) {
+    runMode("genotype", runBtn);
+  } else if (heroBtn) {
+    heroBtn.textContent = "kars1 loaded — click Design Genotyping Primers →";
+  }
+});
+
 async function runMode(mode, btn) {
   if (busy || !meta) return;
   busy = true;
@@ -2189,6 +2784,7 @@ async function runMode(mode, btn) {
   try {
     const res = await executePayload(payloadFor(mode));
     tabResults[mode] = res;
+    if (res?.ok) recordHistory(mode, res);
     activePairIdx = 0;
     activeResultView = "overview";
     if (currentRunMode() === mode) render(res);
@@ -2314,7 +2910,19 @@ async function browserLiveFetch(query, asm, flank, isTx, dualStrain) {
       secondary_fasta = await ucscSeqFetch(otherAsm, loc2.genomic_accession_version, s2, e2);
     }
   }
-  return { ok: true, fasta, secondary_fasta, warnings: [] };
+  let ohnologs = [];
+  const lowQ = query.trim().toLowerCase();
+  if (lowQ.length >= 4 && (lowQ.endsWith("a") || lowQ.endsWith("b")) && /[a-z]/.test(lowQ[lowQ.length - 2])) {
+    const sib = query.trim().slice(0, -1) + (lowQ.endsWith("a") ? "b" : "a");
+    try {
+      const r = await fetch(`https://rest.ensembl.org/lookup/symbol/danio_rerio/${encodeURIComponent(sib)}?content-type=application/json`);
+      if (r.ok) {
+        const info = await r.json();
+        if (info?.display_name) ohnologs.push({ symbol: info.display_name, kind: "ohnolog" });
+      }
+    } catch { /* best-effort */ }
+  }
+  return { ok: true, fasta, secondary_fasta, ohnologs, warnings: [] };
 }
 
 function targetTextareaForActiveTab() {
@@ -2327,6 +2935,48 @@ function targetTextareaForActiveTab() {
   return $(map[m] || "g-template");
 }
 
+function avoidTextareaForActiveTab() {
+  const m = currentRunMode();
+  const map = {
+    genotype: "g-avoid", qpcr: "q-avoid", dcaps: "d-avoid", arms: "a-avoid",
+    insitu: "i-avoid", hcr: "h-avoid", migrate: "mi-avoid", batch: "b-avoid",
+    design: "x-avoid", check: "c-avoid",
+  };
+  return map[m] ? $(map[m]) : null;
+}
+
+async function fetchOhnologIntoAvoid(symbol, chipBtn) {
+  const avoidBox = avoidTextareaForActiveTab();
+  if (!avoidBox) return;
+  const asm = $("f-asm").value;
+  const flank = parseInt($("f-flank").value || "1000", 10);
+  const isTx = $("f-tx").checked || ["qpcr", "insitu", "hcr"].includes(currentRunMode());
+  chipBtn.disabled = true;
+  const prevText = chipBtn.textContent;
+  chipBtn.textContent = `Fetching ${symbol}…`;
+  try {
+    let data;
+    if (engineMode === "server") {
+      const resp = await fetch("./api/fetch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target: symbol, assembly: asm, flank, transcript: isTx, dual_strain: false, skip_ohnologs: true }),
+      });
+      const text = await resp.text();
+      try { data = JSON.parse(text); } catch { data = null; }
+      if (!resp.ok || !data?.ok) throw new Error(data?.error || `HTTP ${resp.status}`);
+    } else {
+      data = await browserLiveFetch(symbol, asm, flank, isTx, false);
+    }
+    avoidBox.value = (avoidBox.value.trim() ? avoidBox.value.trim() + "\n" : "") + data.fasta;
+    updateSeqMeta(avoidBox.id);
+    chipBtn.textContent = `✓ Loaded ${symbol} into Avoid-Panel`;
+  } catch (err) {
+    chipBtn.disabled = false;
+    chipBtn.textContent = `${prevText} (failed: ${err.message.slice(0, 40)})`;
+  }
+}
+
 async function doLiveFetch() {
   const q = $("f-query").value.trim();
   const asm = $("f-asm").value;
@@ -2337,7 +2987,7 @@ async function doLiveFetch() {
   if (!q) {
     st.hidden = false;
     st.className = "fetch-feedback bad";
-    st.textContent = "Enter a gene symbol (e.g. myo7aa) or genomic coordinates (e.g. chr18:3405001-3406000).";
+    st.textContent = "Enter a gene symbol (e.g. kars1 or myo7aa) or genomic coordinates (e.g. chr7:72874582-72877181).";
     return;
   }
   $("f-go").disabled = true;
@@ -2378,6 +3028,18 @@ async function doLiveFetch() {
     st.className = "fetch-feedback ok";
     const extraMsg = data.secondary_fasta ? " + Dual-Strain TU×AB sequence loaded!" : "";
     st.textContent = `Fetched ${q} (${asm}) into ${currentRunMode()}${extraMsg}` + (data.warnings?.length ? ` · ${data.warnings[0]}` : "");
+    const avoidTarget = avoidTextareaForActiveTab();
+    if (avoidTarget && data.ohnologs?.length) {
+      for (const oh of data.ohnologs.slice(0, 2)) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "ohnolog-chip";
+        const pctTxt = oh.perc_id ? ` (${oh.perc_id}% id)` : "";
+        chip.textContent = `+ Load ${oh.kind || "ohnolog"} ${oh.symbol}${pctTxt} → Avoid-Panel`;
+        chip.addEventListener("click", () => fetchOhnologIntoAvoid(oh.symbol, chip));
+        st.appendChild(chip);
+      }
+    }
   } catch (err) {
     st.className = "fetch-feedback bad";
     st.textContent = err.message;
@@ -2409,6 +3071,10 @@ function tailChip(name, light, dark) {
   return ` · <span class="tailname"${vars}>+${esc(name)}</span>`;
 }
 
+let gelPct = 2;
+let gelLadder = 100;
+let gelCustomIndel = "";
+
 function renderLocusMap(r, pairIdx) {
   const v = r.viz;
   if (!v || !v.template_length) return "";
@@ -2432,23 +3098,34 @@ function renderLocusMap(r, pairIdx) {
   // Target interval(s) — soft blue band
   for (const [a, b] of v.targets || []) {
     const x1 = xOf(a), x2 = Math.max(x1 + 4, xOf(b));
-    rects.push(`<rect x="${x1.toFixed(1)}" y="28" width="${(x2 - x1).toFixed(1)}" height="62" rx="3" fill="var(--blue)" opacity="0.11"/>`);
-    rects.push(`<rect x="${x1.toFixed(1)}" y="34" width="${(x2 - x1).toFixed(1)}" height="10" rx="2" fill="var(--blue)" opacity="0.28"/>`);
+    const tip = esc(`Target region: ${a + 1}–${b} (${b - a} bp)`);
+    rects.push(`<rect x="${x1.toFixed(1)}" y="28" width="${(x2 - x1).toFixed(1)}" height="62" rx="3" fill="var(--blue)" opacity="0.11" data-tip="${tip}"><title>${tip}</title></rect>`);
+    rects.push(`<rect x="${x1.toFixed(1)}" y="34" width="${(x2 - x1).toFixed(1)}" height="10" rx="2" fill="var(--blue)" opacity="0.28" data-tip="${tip}"/>`);
   }
   // Soft-masked repeats — subordinate amber
   for (const [a, b] of v.softmask || []) {
     const x1 = xOf(a), x2 = Math.max(x1 + 1.5, xOf(b));
-    rects.push(`<rect x="${x1.toFixed(1)}" y="34" width="${(x2 - x1).toFixed(1)}" height="10" fill="#d99026" opacity="0.72"/>`);
+    const tip = esc(`Repeat-masked: ${a + 1}–${b} (${b - a} bp)`);
+    rects.push(`<rect x="${x1.toFixed(1)}" y="34" width="${(x2 - x1).toFixed(1)}" height="10" fill="#d99026" opacity="0.72" data-tip="${tip}"><title>${tip}</title></rect>`);
   }
   // Strain variants / TU-AB SNPs — crisp crimson ticks
   for (const [a, b] of v.variants || []) {
-    const x1 = xOf(a), w = Math.max(2, xOf(b) - x1);
-    rects.push(`<rect x="${x1.toFixed(1)}" y="29" width="${w.toFixed(1)}" height="20" rx="1" fill="var(--red)" opacity="0.92"/>`);
+    const x1 = xOf(a), w = Math.max(2.5, xOf(b) - x1);
+    const tip = esc(`Strain variant / SNP: ${a + 1}${b > a + 1 ? `–${b}` : ""} bp`);
+    rects.push(`<rect x="${x1.toFixed(1)}" y="29" width="${w.toFixed(1)}" height="20" rx="1" fill="var(--red)" opacity="0.92" data-tip="${tip}"><title>${tip}</title></rect>`);
   }
   // Exon junctions — crisp dashed indigo-blue
   for (const j of v.junctions || []) {
     const x = xOf(j).toFixed(1);
-    rects.push(`<line x1="${x}" y1="24" x2="${x}" y2="76" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.75"/>`);
+    const tip = esc(`Exon-exon junction @ ${j} nt`);
+    rects.push(`<line x1="${x}" y1="24" x2="${x}" y2="76" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.75" data-tip="${tip}"><title>${tip}</title></line>`);
+  }
+  // sgRNA Cut-site marker — crisp crimson dashed line + scissors diamond
+  if (v.cut_site != null) {
+    const cx = xOf(v.cut_site - 1).toFixed(1);
+    const tip = esc(`sgRNA Cut Site @ ${v.cut_site} bp${v.sgrna_label ? ` (${v.sgrna_label})` : ""}`);
+    rects.push(`<line x1="${cx}" y1="24" x2="${cx}" y2="78" stroke="var(--red)" stroke-width="1.8" stroke-dasharray="3,2" data-tip="${tip}"><title>${tip}</title></line>`);
+    rects.push(`<polygon points="${cx},23 ${(Number(cx) + 4).toFixed(1)},28 ${cx},33 ${(Number(cx) - 4).toFixed(1)},28" fill="var(--red)" data-tip="${tip}"><title>${tip}</title></polygon>`);
   }
 
   let H = 104;
@@ -2456,7 +3133,8 @@ function renderLocusMap(r, pairIdx) {
     H = 98;
     for (const [a, b, nm] of v.hcr_probes) {
       const x1 = xOf(a), x2 = Math.max(x1 + 4, xOf(b));
-      rects.push(`<rect x="${x1.toFixed(1)}" y="56" width="${(x2 - x1).toFixed(1)}" height="11" rx="2.5" fill="var(--blue)"><title>${esc(nm)} (${a + 1}-${b})</title></rect>`);
+      const tip = esc(`${nm} (${a + 1}–${b})`);
+      rects.push(`<rect x="${x1.toFixed(1)}" y="56" width="${(x2 - x1).toFixed(1)}" height="11" rx="2.5" fill="var(--blue)" data-tip="${tip}"><title>${tip}</title></rect>`);
     }
     rects.push(`<text x="${padL}" y="86" font-size="10.5" fill="var(--ink-soft)">${v.hcr_probes.length} non-overlapping 52-nt HCR v3.0 split-initiator pairs tiled across ${L.toLocaleString()} nt</text>`);
   } else if (r.pairs?.length) {
@@ -2464,14 +3142,17 @@ function renderLocusMap(r, pairIdx) {
     if (best && best.forward_start != null && best.reverse_end != null) {
       const fx1 = xOf(best.forward_start), fx2 = Math.max(fx1 + 14, xOf(best.forward_end));
       const rx1 = xOf(best.reverse_start), rx2 = Math.max(rx1 + 14, xOf(best.reverse_end));
+      const ampTip = esc(`${best.name} amplicon: ${best.product_size} bp (${best.forward_start + 1}..${best.reverse_end})`);
+      const fwdTip = esc(`Forward (${best.forward_pos})\n${best.forward_len} nt · Tm ${best.forward_tm}°C · GC ${best.forward_gc}%`);
+      const revTip = esc(`Reverse (${best.reverse_pos})\n${best.reverse_len} nt · Tm ${best.reverse_tm}°C · GC ${best.reverse_gc}%`);
       // Amplicon bridge
-      rects.push(`<rect x="${fx1.toFixed(1)}" y="61" width="${Math.max(4, rx2 - fx1).toFixed(1)}" height="4" rx="2" fill="var(--blue)" opacity="0.22"/>`);
+      rects.push(`<rect x="${fx1.toFixed(1)}" y="61" width="${Math.max(4, rx2 - fx1).toFixed(1)}" height="4" rx="2" fill="var(--blue)" opacity="0.22" data-tip="${ampTip}"><title>${ampTip}</title></rect>`);
       // Forward arrow (Cobalt Blue ->)
       const fHead = Math.min(6, (fx2 - fx1) * 0.4);
-      rects.push(`<polygon points="${fx1.toFixed(1)},57 ${(fx2 - fHead).toFixed(1)},57 ${fx2.toFixed(1)},63 ${(fx2 - fHead).toFixed(1)},69 ${fx1.toFixed(1)},69" fill="var(--blue)"/>`);
+      rects.push(`<polygon points="${fx1.toFixed(1)},57 ${(fx2 - fHead).toFixed(1)},57 ${fx2.toFixed(1)},63 ${(fx2 - fHead).toFixed(1)},69 ${fx1.toFixed(1)},69" fill="var(--blue)" data-tip="${fwdTip}"><title>${fwdTip}</title></polygon>`);
       // Reverse arrow (Crimson Red <-)
       const rHead = Math.min(6, (rx2 - rx1) * 0.4);
-      rects.push(`<polygon points="${rx2.toFixed(1)},57 ${(rx1 + rHead).toFixed(1)},57 ${rx1.toFixed(1)},63 ${(rx1 + rHead).toFixed(1)},69 ${rx2.toFixed(1)},69" fill="var(--red)"/>`);
+      rects.push(`<polygon points="${rx2.toFixed(1)},57 ${(rx1 + rHead).toFixed(1)},57 ${rx1.toFixed(1)},63 ${(rx1 + rHead).toFixed(1)},69 ${rx2.toFixed(1)},69" fill="var(--red)" data-tip="${revTip}"><title>${revTip}</title></polygon>`);
       const mid = ((fx1 + rx2) / 2).toFixed(1);
       rects.push(`<text x="${mid}" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)" font-family="var(--mono)">${esc(best.name)} · ${best.product_size} bp (${best.forward_start + 1}..${best.reverse_end})</text>`);
     }
@@ -2484,45 +3165,62 @@ function renderLocusMap(r, pairIdx) {
         ${r.pairs?.length ? `<span><i style="background:var(--blue)"></i>Fwd (5′→3′)</span><span><i style="background:var(--red)"></i>Rev (3′←5′)</span>` : ""}
         <span><i style="background:#d99026"></i>Repeats (${(v.softmask || []).length})</span>
         <span><i style="background:var(--red)"></i>SNPs (${(v.variants || []).length})</span>
+        ${v.cut_site != null ? `<span><i style="background:var(--red)"></i>Cut @ ${esc(v.cut_site)}</span>` : ""}
         ${(v.targets || []).length ? `<span><i style="background:var(--blue);opacity:.35"></i>Target</span>` : ""}
         ${(v.junctions || []).length ? `<span><i style="background:var(--blue);opacity:.75"></i>Junctions</span>` : ""}
       </div>
     </div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Locus and amplicon map">${rects.join("")}</svg>
+    <div class="viz-tip" hidden></div>
   </div>`;
 }
 
-function gelY(bp, topY, botY) {
-  const clamped = Math.max(50, Math.min(2000, bp));
-  const frac = (Math.log10(2000) - Math.log10(clamped)) / (Math.log10(2000) - Math.log10(50));
+function gelY(bp, topY, botY, pct = 2) {
+  const lo = pct === 3 ? 40 : 50;
+  const hi = pct === 3 ? 1000 : 2000;
+  const clamped = Math.max(lo, Math.min(hi, bp));
+  const frac = (Math.log10(hi) - Math.log10(clamped)) / (Math.log10(hi) - Math.log10(lo));
   return topY + frac * (botY - topY);
 }
 
-function renderGelSvg(title, lanes) {
+function renderGelSvg(title, lanes, opts = {}) {
+  const pct = opts.pct || gelPct || 2;
+  const interactive = !!opts.interactive;
   const W = 480, H = 184, topY = 30, botY = 160;
   const laneW = (W - 44) / lanes.length;
   const items = [
     `<defs><linearGradient id="gelbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d1626"/><stop offset="100%" stop-color="#17253b"/></linearGradient></defs>`,
     `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="url(#gelbg)"/>`,
   ];
+  const labelLadderSet = new Set(gelLadder === 50 ? [50, 100, 150, 200, 300, 500, 750, 1000] : [100, 200, 300, 500, 1000]);
   lanes.forEach((lane, idx) => {
     const cx = 22 + idx * laneW + laneW / 2;
     const bw = Math.min(44, laneW - 14);
     items.push(`<rect x="${(cx - bw / 2).toFixed(1)}" y="13" width="${bw.toFixed(1)}" height="6" rx="1.5" fill="#2c3e59"/>`);
     items.push(`<text x="${cx.toFixed(1)}" y="175" text-anchor="middle" font-size="10.5" font-weight="600" fill="#cbd8ec" font-family="var(--sans)">${esc(lane.label)}</text>`);
     for (const bp of lane.bands) {
-      const y = gelY(bp, topY, botY);
+      const y = gelY(bp, topY, botY, pct);
       const col = lane.isLadder ? "#7e95b8" : (lane.highlight ? "#f48a97" : "#9dc4ff");
-      const thick = lane.isLadder && (bp === 500 || bp === 1000) ? 3.2 : 2.8;
-      items.push(`<rect x="${(cx - bw / 2 + 2).toFixed(1)}" y="${(y - thick / 2).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${thick}" rx="1.3" fill="${col}" opacity="${lane.isLadder ? "0.75" : "0.96"}"/>`);
-      if (!lane.isLadder || bp === 100 || bp === 200 || bp === 300 || bp === 500 || bp === 1000) {
+      const thick = lane.isLadder && (bp === 500 || bp === 1000 || bp === 200) ? 3.1 : 2.7;
+      const tip = esc(`${lane.label} band: ${bp} bp (${pct}% agarose)`);
+      items.push(`<rect x="${(cx - bw / 2 + 2).toFixed(1)}" y="${(y - thick / 2).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${thick}" rx="1.3" fill="${col}" opacity="${lane.isLadder ? "0.75" : "0.96"}" data-tip="${tip}"><title>${tip}</title></rect>`);
+      if (!lane.isLadder || labelLadderSet.has(bp)) {
         items.push(`<text x="${(cx + bw / 2 + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" font-size="8.5" fill="${lane.isLadder ? "#8fa6c7" : "#eaf2ff"}" font-family="var(--mono)">${bp}</text>`);
       }
     }
   });
-  return `<div class="vizbox">
-    <div class="vizhead"><h3>${esc(title)}</h3><span style="font-size:11px;color:var(--ink-soft)">Simulated 2% agarose</span></div>
+  const controls = interactive ? `
+    <div class="gel-controls">
+      <button type="button" class="gel-pill${pct === 2 ? " active" : ""}" data-gel-pct="2">2%</button>
+      <button type="button" class="gel-pill${pct === 3 ? " active" : ""}" data-gel-pct="3">3% Hi-Res</button>
+      <button type="button" class="gel-pill${gelLadder === 100 ? " active" : ""}" data-gel-lad="100">100 bp</button>
+      <button type="button" class="gel-pill${gelLadder === 50 ? " active" : ""}" data-gel-lad="50">50 bp</button>
+      <input type="text" class="gel-indel-input" id="gel-indel" value="${esc(gelCustomIndel)}" placeholder="±bp e.g. -7" title="Preview custom indel size (bp)" aria-label="Custom indel bp">
+    </div>` : `<span style="font-size:11px;color:var(--ink-soft)">Simulated ${pct}% agarose</span>`;
+  return `<div class="vizbox" id="viz-gel-slot">
+    <div class="vizhead"><h3>${esc(title)}</h3>${controls}</div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${items.join("")}</svg>
+    <div class="viz-tip" hidden></div>
   </div>`;
 }
 
@@ -2544,22 +3242,26 @@ function renderCapillarySvg(title, peaks) {
     const bp = pk.peak_bp ?? pk.peak ?? 150;
     const col = colors[idx % colors.length];
     const x1 = xOf(bp - 15), x2 = xOf(bp + 15), xc = xOf(bp);
-    items.push(`<rect x="${x1.toFixed(1)}" y="${topY + 12}" width="${Math.max(4, x2 - x1).toFixed(1)}" height="${baseY - topY - 12}" fill="${col}" opacity="0.12"/>`);
+    const tip = esc(`${pk.locus || pk.label}: ${bp} bp (±15 bp window: ${bp - 15}–${bp + 15})`);
+    items.push(`<rect x="${x1.toFixed(1)}" y="${topY + 12}" width="${Math.max(4, x2 - x1).toFixed(1)}" height="${baseY - topY - 12}" fill="${col}" opacity="0.12" data-tip="${tip}"/>`);
     const peakPath = `M ${(xc - 5).toFixed(1)} ${baseY} Q ${(xc - 1.5).toFixed(1)} ${baseY - 4} ${xc.toFixed(1)} ${topY + 16} Q ${(xc + 1.5).toFixed(1)} ${baseY - 4} ${(xc + 5).toFixed(1)} ${baseY} Z`;
-    items.push(`<path d="${peakPath}" fill="${col}" opacity="0.9"/>`);
+    items.push(`<path d="${peakPath}" fill="${col}" opacity="0.9" data-tip="${tip}"><title>${tip}</title></path>`);
     const lblY = topY + (idx % 2 === 0 ? 6 : 16);
     items.push(`<text x="${xc.toFixed(1)}" y="${lblY}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${col}" font-family="var(--mono)">${esc(pk.locus || pk.label)} (${bp})</text>`);
   });
   return `<div class="vizbox">
     <div class="vizhead"><h3>${esc(title)}</h3><span style="font-size:11px;color:var(--ink-soft)">Shaded = ±15 bp indel windows</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${items.join("")}</svg>
+    <div class="viz-tip" hidden></div>
   </div>`;
 }
 
 function renderAssayPreview(r, pairIdx) {
+  const ladder = gelLadder === 50
+    ? [50, 100, 150, 200, 250, 300, 400, 500, 750, 1000]
+    : [100, 200, 300, 400, 500, 700, 1000];
   const dp = r.extra?.digest_preview;
   if (dp) {
-    const ladder = [100, 200, 300, 400, 500, 700, 1000];
     return renderGelSvg(
       `Virtual Gel — ${dp.kind}: ${dp.name} (${dp.enzyme})`,
       [
@@ -2567,7 +3269,8 @@ function renderAssayPreview(r, pairIdx) {
         { label: "WT", bands: dp.ref_bands || [] },
         { label: "Het", bands: dp.het_bands || [], highlight: true },
         { label: "Mut", bands: dp.var_bands || [] },
-      ]
+      ],
+      { interactive: true }
     );
   }
   if (r.mode === "multiplex" && r.extra?.multiplex_peaks?.length) {
@@ -2591,16 +3294,21 @@ function renderAssayPreview(r, pairIdx) {
         ]
       );
     }
+    const parsedIndel = parseInt(String(gelCustomIndel || "").trim(), 10);
+    const customLane = !Number.isNaN(parsedIndel) && parsedIndel !== 0
+      ? { label: `${parsedIndel > 0 ? "+" : ""}${parsedIndel} bp`, bands: [Math.max(40, wt + parsedIndel)], highlight: true }
+      : { label: "-2 bp", bands: [Math.max(40, wt - 2)], highlight: true };
     const tailLabel = shift > 0 ? ` (${wt} bp w/ +${shift} bp tail)` : ` (${best.product_size} bp)`;
     return renderGelSvg(
-      `Virtual 2% Agarose Gel — ${best.name}${tailLabel}`,
+      `Virtual ${gelPct}% Agarose Gel — ${best.name}${tailLabel}`,
       [
-        { label: "L", bands: [100, 200, 300, 400, 500, 700, 1000], isLadder: true },
+        { label: "L", bands: ladder, isLadder: true },
         { label: "WT", bands: [wt] },
-        { label: "-10 bp", bands: [Math.max(50, wt - 10)] },
-        { label: "-2 bp", bands: [Math.max(50, wt - 2)], highlight: true },
+        { label: "-10 bp", bands: [Math.max(40, wt - 10)] },
+        customLane,
         { label: "+10 bp", bands: [wt + 10] },
-      ]
+      ],
+      { interactive: true }
     );
   }
   return "";
@@ -2612,6 +3320,18 @@ function renderTable(t) {
     .map((r) => "<tr>" + r.map((c, i) => `<td class="${i === 0 || (typeof c === "string" && c.length > 26) ? "txt" : ""}">${esc(c)}</td>`).join("") + "</tr>")
     .join("");
   return `<div class="table-card"><h2 class="sec">${esc(t.title)}</h2><div class="wrap"><table class="data"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+function formatAnnotatedAmplicon(seq, fwdLen, revLen) {
+  const s = String(seq || "");
+  if (!s) return "";
+  const fl = Math.min(s.length, Math.max(0, fwdLen || 0));
+  const rl = Math.min(s.length - fl, Math.max(0, revLen || 0));
+  const head = s.slice(0, fl);
+  const mid = s.slice(fl, s.length - rl);
+  const tail = s.slice(s.length - rl);
+  const midHtml = esc(mid).replace(/[a-z]+/g, (m) => `<span class="amp-rep">${m}</span>`);
+  return `<span class="amp-fwd" title="Forward primer binding site">${esc(head)}</span>${midHtml}<span class="amp-rev" title="Reverse primer binding site (bottom strand)">${esc(tail)}</span>`;
 }
 
 function renderPair(p, idx) {
@@ -2630,6 +3350,15 @@ function renderPair(p, idx) {
     .map(([k, v]) => `<tr><td>${esc(k)}</td><td style="text-align:right">${Number(v).toFixed(2)}</td></tr>`)
     .join("");
   const selCls = idx === activePairIdx ? " selected" : "";
+  const ampHtml = p.amplicon_seq ? `
+    <details class="amp-details">
+      <summary>Annotated WT Amplicon (${esc(p.product_size)} bp${p.amplicon_start ? ` · ${esc(p.amplicon_start)}–${esc(p.amplicon_end)}` : ""})</summary>
+      <div class="amp-bar">
+        <span><span class="amp-fwd">Forward</span> · <span class="amp-rev">Reverse</span> · <span class="amp-rep">repeat</span></span>
+        <button type="button" class="copymini" data-copy-amp="${idx}">Copy WT Amplicon (FASTA)</button>
+      </div>
+      <div class="amp-seq">${formatAnnotatedAmplicon(p.amplicon_seq, p.forward_anneal_len, p.reverse_anneal_len)}</div>
+    </details>` : "";
   return `<div class="card${selCls}" data-pair-card="${idx}">
     <div class="top" data-select-pair="${idx}">
       <span class="rank-tag">Rank ${idx + 1}${idx === 0 ? " · Recommended" : ""}</span>
@@ -2640,11 +3369,14 @@ function renderPair(p, idx) {
     </div>
     <div class="body">
       <div class="oligo"><span class="strand-badge fwd">F</span><span class="seq"><span class="endmark">5′–</span> ${oligoSeq(p.forward, p.forward_tail_len, p.forward_tail_light, p.forward_tail_dark)} <span class="endmark">–3′</span></span>
-        <span class="num">${esc(p.forward_len)} nt${tailChip(p.forward_tail, p.forward_tail_light, p.forward_tail_dark)} · Tm ${esc(p.forward_tm)}°C · GC ${esc(p.forward_gc)}% · ${esc(p.forward_pos)}</span></div>
+        <span class="num">${esc(p.forward_len)} nt${tailChip(p.forward_tail, p.forward_tail_light, p.forward_tail_dark)} · Tm ${esc(p.forward_tm)}°C · GC ${esc(p.forward_gc)}% · ${esc(p.forward_pos)}</span>
+        <button type="button" class="copy-oligo" data-copy-oligo="${idx}:f" title="Copy uppercase Forward oligo">Copy</button></div>
       <div class="oligo"><span class="strand-badge rev">R</span><span class="seq"><span class="endmark">5′–</span> ${oligoSeq(p.reverse, p.reverse_tail_len, p.reverse_tail_light, p.reverse_tail_dark)} <span class="endmark">–3′</span></span>
-        <span class="num">${esc(p.reverse_len)} nt${tailChip(p.reverse_tail, p.reverse_tail_light, p.reverse_tail_dark)} · Tm ${esc(p.reverse_tm)}°C · GC ${esc(p.reverse_gc)}% · ${esc(p.reverse_pos)}</span></div>
+        <span class="num">${esc(p.reverse_len)} nt${tailChip(p.reverse_tail, p.reverse_tail_light, p.reverse_tail_dark)} · Tm ${esc(p.reverse_tm)}°C · GC ${esc(p.reverse_gc)}% · ${esc(p.reverse_pos)}</span>
+        <button type="button" class="copy-oligo" data-copy-oligo="${idx}:r" title="Copy uppercase Reverse oligo">Copy</button></div>
       <div class="flags-row">${flag}${junction}${dsBadge}${smBadge}</div>
       ${p.notes?.length ? `<ul class="notes">${p.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      ${ampHtml}
       ${terms ? `<details class="terms"><summary>Score breakdown</summary><table>${terms}</table></details>` : ""}
     </div></div>`;
 }
@@ -2683,6 +3415,7 @@ function render(r) {
       ${r.crispresso_sheet ? `<button data-dl="crispresso">CRISPResso2</button>` : ""}
       ${r.order_sheet ? `<button data-dl="order">${r.mode === "hcr" ? "IDT oPool TSV" : "Order Sheet"}</button>` : ""}
       <button data-dl="json">JSON</button>
+      <button data-dl="print" title="Open 1-page printable wet-lab protocol card">Print Protocol</button>
     </div>
   </div>`);
 
@@ -2761,6 +3494,107 @@ function render(r) {
   out.innerHTML = parts.join("");
 }
 
+function buildPrintProtocol(r) {
+  const sheet = $("print-sheet");
+  if (!sheet || !r) return;
+  const pair = r.pairs?.[activePairIdx] || r.pairs?.[0] || null;
+  const ps = r.pcr_setup || {};
+  const titleName = r.stats?.template || r.mode || "Design";
+  const mapSvg = renderLocusMap(r, activePairIdx);
+  const prevSvg = renderAssayPreview(r, activePairIdx);
+  const isFluor = ps.scheme === "fluorescent";
+  const mixRows = isFluor
+    ? [
+        ["2× PCR Master Mix (Taq)", "10.0 µL", "1×"],
+        ["M13F-tailed Forward (10 µM)", "0.16 µL", "0.08 µM (1×)"],
+        ["6-FAM-M13F Universal (10 µM)", "0.64 µL", "0.32 µM (4×)"],
+        ["Pig-tailed Reverse (10 µM)", "0.64 µL", "0.32 µM (4×)"],
+        ["Zebrafish genomic DNA (20–50 ng)", "1.0 µL", "1–2.5 ng/µL"],
+        ["Nuclease-free H₂O", "7.56 µL", "to 20.0 µL"],
+      ]
+    : [
+        ["2× PCR Master Mix (Taq / Q5 / Phusion)", "10.0 µL", "1×"],
+        ["Forward Primer (10 µM)", "1.0 µL", "0.5 µM"],
+        ["Reverse Primer (10 µM)", "1.0 µL", "0.5 µM"],
+        ["Template DNA / cDNA", "1.0 µL", "10–50 ng"],
+        ["Nuclease-free H₂O", "7.0 µL", "to 20.0 µL"],
+      ];
+  const oligoTable = pair ? `
+    <h2>Selected Primer Pair — ${esc(pair.name)} (${esc(pair.product_size)} bp${r.viz?.tail_shift ? ` + ${esc(r.viz.tail_shift)} bp tail` : ""})</h2>
+    <table>
+      <thead><tr><th>Oligo</th><th>5′→3′ Order Sequence (UPPERCASE)</th><th>Len</th><th>Tm</th><th>GC</th><th>Pos</th></tr></thead>
+      <tbody>
+        <tr><td><strong>${esc(pair.name)}_F</strong>${pair.forward_tail ? ` (+${esc(pair.forward_tail)})` : ""}</td><td class="mono">${esc(pair.forward_ordered || pair.forward.toUpperCase())}</td><td>${esc(pair.forward_len)} nt</td><td>${esc(pair.forward_tm)}°C</td><td>${esc(pair.forward_gc)}%</td><td>${esc(pair.forward_pos)}</td></tr>
+        <tr><td><strong>${esc(pair.name)}_R</strong>${pair.reverse_tail ? ` (+${esc(pair.reverse_tail)})` : ""}</td><td class="mono">${esc(pair.reverse_ordered || pair.reverse.toUpperCase())}</td><td>${esc(pair.reverse_len)} nt</td><td>${esc(pair.reverse_tm)}°C</td><td>${esc(pair.reverse_gc)}%</td><td>${esc(pair.reverse_pos)}</td></tr>
+      </tbody>
+    </table>` : "";
+  const setupHtml = ps.ta_taq_c ? `
+    <h2>20 µL Bench Reaction Mix &amp; Cycling</h2>
+    <table>
+      <thead><tr><th>Component</th><th>Volume (1×)</th><th>Final Conc.</th></tr></thead>
+      <tbody>${mixRows.map((x) => `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}</tbody>
+    </table>
+    <table>
+      <thead><tr><th>Polymerase</th><th>Annealing (Ta)</th><th>Extension (72°C)</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Standard Taq</td><td><strong>${esc(ps.ta_taq_c)}°C</strong> (30s)</td><td>${esc(ps.extension_taq_s)}s</td><td>35 cycles · 95°C 3m initial</td></tr>
+        <tr><td>NEB Q5 High-Fidelity</td><td><strong>${esc(ps.ta_q5_c)}°C</strong> (20s)</td><td>${esc(ps.extension_q5_s)}s</td><td>32–35 cycles · 98°C 30s initial</td></tr>
+        <tr><td>Phusion</td><td><strong>${esc(ps.ta_phusion_c)}°C</strong> (20s)</td><td>${esc(ps.extension_q5_s)}s</td><td>${esc(ps.primer_mix || "")}</td></tr>
+      </tbody>
+    </table>` : "";
+  sheet.innerHTML = `
+    <h1>DanioPrime Bench Protocol — ${esc(titleName)}</h1>
+    <p class="ps-meta">Assay: ${esc(r.mode)} · Generated ${esc(new Date().toLocaleString())} · danioprime.cloud.run</p>
+    ${oligoTable}
+    ${(mapSvg || prevSvg) ? `<div class="ps-viz">${mapSvg}${prevSvg}</div>` : ""}
+    ${setupHtml}
+  `;
+}
+
+// Interactive hover tooltips on SVG Locus Map / Gel / Capillary peaks
+out.addEventListener("mousemove", (ev) => {
+  const target = ev.target.closest?.("[data-tip]");
+  const box = ev.target.closest?.(".vizbox");
+  if (!box) return;
+  const tip = box.querySelector(".viz-tip");
+  if (!tip) return;
+  if (!target) {
+    tip.hidden = true;
+    return;
+  }
+  tip.textContent = target.dataset.tip;
+  tip.hidden = false;
+  const br = box.getBoundingClientRect();
+  const x = Math.min(br.width - 200, Math.max(8, ev.clientX - br.left + 12));
+  const y = Math.max(8, ev.clientY - br.top - 42);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+});
+out.addEventListener("mouseleave", () => {
+  for (const t of out.querySelectorAll(".viz-tip")) t.hidden = true;
+});
+
+function refreshGelSlot() {
+  const res = tabResults[currentRunMode()];
+  const slot = $("viz-gel-slot");
+  if (!res || !slot) return;
+  const freshHtml = renderAssayPreview(res, activePairIdx);
+  if (!freshHtml) return;
+  const tmp = document.createElement("div");
+  tmp.innerHTML = freshHtml;
+  const next = tmp.firstElementChild;
+  if (next) slot.replaceWith(next);
+}
+
+out.addEventListener("input", (ev) => {
+  if (ev.target.id === "gel-indel") {
+    gelCustomIndel = ev.target.value;
+    refreshGelSlot();
+    const inp = $("gel-indel");
+    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+});
+
 function download(name, text, type = "text/plain") {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type }));
@@ -2784,6 +3618,19 @@ document.addEventListener("click", async (ev) => {
   const runBtn = ev.target.closest("button.go[data-run]");
   if (runBtn) return runMode(runBtn.dataset.run, runBtn);
 
+  const gp = ev.target.closest("button[data-gel-pct]");
+  if (gp) {
+    gelPct = parseInt(gp.dataset.gelPct, 10) || 2;
+    refreshGelSlot();
+    return;
+  }
+  const gl = ev.target.closest("button[data-gel-lad]");
+  if (gl) {
+    gelLadder = parseInt(gl.dataset.gelLad, 10) || 100;
+    refreshGelSlot();
+    return;
+  }
+
   const subBtn = ev.target.closest(".subtabs button[data-sub]");
   if (subBtn) {
     selectSubMode(activeTab, subBtn.dataset.sub);
@@ -2795,6 +3642,33 @@ document.addEventListener("click", async (ev) => {
     activeResultView = rv.dataset.rview;
     const res = tabResults[currentRunMode()];
     if (res) render(res);
+    return;
+  }
+
+  const copyOne = ev.target.closest("button[data-copy-oligo]");
+  if (copyOne) {
+    ev.stopPropagation();
+    const [idxStr, strand] = copyOne.dataset.copyOligo.split(":");
+    const res = tabResults[currentRunMode()];
+    const p = res?.pairs?.[parseInt(idxStr, 10)];
+    if (p) {
+      const seq = strand === "f"
+        ? (p.forward_ordered || p.forward.toUpperCase())
+        : (p.reverse_ordered || p.reverse.toUpperCase());
+      await copyText(seq, copyOne, `${p.name}_${strand.toUpperCase()}.txt`);
+    }
+    return;
+  }
+
+  const copyAmp = ev.target.closest("button[data-copy-amp]");
+  if (copyAmp) {
+    ev.stopPropagation();
+    const res = tabResults[currentRunMode()];
+    const p = res?.pairs?.[parseInt(copyAmp.dataset.copyAmp, 10)];
+    if (p?.amplicon_seq) {
+      const fasta = `>${p.name}_amplicon ${p.product_size}bp ${p.amplicon_start || 1}-${p.amplicon_end || p.product_size}\n${p.amplicon_seq.toUpperCase()}\n`;
+      await copyText(fasta, copyAmp, `${p.name}_amplicon.fa`);
+    }
     return;
   }
 
@@ -2831,6 +3705,10 @@ document.addEventListener("click", async (ev) => {
     if (kind === "order") download(`${stamp}_order.tsv`, lastResult.order_sheet, "text/tab-separated-values");
     if (kind === "idt") download(`${stamp}_idt_plate.tsv`, lastResult.idt_plate, "text/tab-separated-values");
     if (kind === "crispresso") download(`${stamp}_crispresso2.tsv`, lastResult.crispresso_sheet, "text/tab-separated-values");
+    if (kind === "print") {
+      buildPrintProtocol(lastResult);
+      window.print();
+    }
     if (kind === "copy") {
       const txt = (lastResult.pairs || [])
         .map((p) => `${p.name}_F\t${p.forward_ordered || p.forward.toUpperCase()}\n${p.name}_R\t${p.reverse_ordered || p.reverse.toUpperCase()}`)
@@ -2862,7 +3740,6 @@ const ICONS = {
   design: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12l7.5-7.5 2 2L5 14H3v-2z"/></svg>`,
   check: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 8.5l3 3 6-7"/></svg>`,
 };
-
 const RAIL_GROUPS = [
   { title: "Editing", items: [["genotype", "Genotype"], ["point", "Point Edit"], ["junction", "Knock-in"], ["multiplex", "Multiplex STAT"]] },
   { title: "Expression", items: [["qpcr", "RT-qPCR"], ["probes", "In Situ / HCR v3"]] },
@@ -2903,6 +3780,7 @@ function placeSizeCard() {
 
 function selectSubMode(tab, sub) {
   saveTabOverrides(currentRunMode());
+  saveCustomTails(currentRunMode());
   activeSub[tab] = sub;
   const pane = $(`pane-${tab}`);
   for (const b of pane.querySelectorAll(".subtabs button[data-sub]")) {
@@ -2912,6 +3790,8 @@ function selectSubMode(tab, sub) {
     sp.hidden = sp.id !== `sub-${sub}`;
   }
   placeSizeCard();
+  placeCustomTails();
+  syncPresetPlaceholders();
   history.replaceState(null, "", `#${sub}`);
   restoreTabOverrides(currentRunMode());
   activePairIdx = 0;
@@ -2921,6 +3801,7 @@ function selectSubMode(tab, sub) {
 
 function selectTab(tab, forcedSub) {
   saveTabOverrides(currentRunMode());
+  saveCustomTails(currentRunMode());
   activeTab = tab;
   if (forcedSub && (tab === "point" || tab === "probes")) activeSub[tab] = forcedSub;
   for (const b of document.querySelectorAll("nav.modes button")) {
@@ -2941,6 +3822,8 @@ function selectTab(tab, forcedSub) {
   }
   $("shared-options").hidden = tab === "check";
   placeSizeCard();
+  placeCustomTails();
+  syncPresetPlaceholders();
   history.replaceState(null, "", `#${currentRunMode()}`);
   restoreTabOverrides(currentRunMode());
   activePairIdx = 0;
@@ -3074,7 +3957,16 @@ async function loadDemo(mode, btn) {
       $("c-primers").value = "kars1_ex4_F=GGTGACCACTGACTCTAAATG\nkars1_ex4_R=TTAGGGGATAGAGAAAGGGG";
       $("c-avoid").value = await fetchExample("myo7aa_locus.fa");
     }
+    const pfx = FIELD_PREFIX[mode];
+    if (pfx && $(`${pfx}-sgrna`)) {
+      $(`${pfx}-sgrna`).value = "";
+      const st = $(`${pfx}-sgrna-status`);
+      if (st) st.hidden = true;
+      delete tabCutSites[mode];
+    }
     refreshAllSeqMeta();
+    syncPresetPlaceholders();
+    placeCustomTails();
   } catch (err) {
     alert(`Could not load example: ${err.message}`);
   } finally {

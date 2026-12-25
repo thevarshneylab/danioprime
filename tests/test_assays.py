@@ -519,6 +519,34 @@ class TestTails:
         setup = pcr_setup_summary(60.0, scheme="m13f-forward", product_size=300)
         assert "+18 bp" in setup["primer_mix"]
 
+    def test_custom_5prime_tails(self, pairs):
+        from danioprime.assays.tails import apply_custom_tails, tail_style
+
+        plan = apply_custom_tails(
+            pairs[:1], forward_tail="gaattc", reverse_tail="AAGCTT"
+        )
+        pair = pairs[0]
+        assert pair.forward.tail_name == "Custom_F"
+        assert pair.forward.tail == "GAATTC"
+        assert pair.forward.ordered_seq == "GAATTC" + pair.forward.seq
+        assert pair.forward.annotated_seq == "gaattc" + pair.forward.seq
+        assert pair.reverse.tail_name == "Custom_R"
+        assert pair.reverse.tail == "AAGCTT"
+        assert pair.reverse.ordered_seq == "AAGCTT" + pair.reverse.seq
+        assert pair.reverse.annotated_seq == "aagctt" + pair.reverse.seq
+        assert tail_style("Custom_F").light != tail_style("Custom_R").light
+        assert any("+12 bp" in n for n in plan.notes)
+
+        empty_plan = apply_custom_tails(pairs[:1], forward_tail="", reverse_tail="")
+        assert pairs[0].forward.tail == ""
+        assert pairs[0].reverse.tail == ""
+        assert empty_plan.notes == []
+
+        from danioprime.errors import SequenceError
+
+        with pytest.raises(SequenceError):
+            apply_custom_tails(pairs[:1], forward_tail="GAAT123")
+
 
 class TestAnnotation:
     GTF = (

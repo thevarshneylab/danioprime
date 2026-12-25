@@ -31,6 +31,7 @@ from .assays.tails import (
     SCHEME_DESCRIPTIONS,
     TAIL_SCHEMES,
     TAILS,
+    apply_custom_tails,
     pcr_setup_summary,
     reaction_plan,
     tail_style,
@@ -48,7 +49,7 @@ from .report.writers import (
     write_order_sheet,
     write_tsv,
 )
-from .sequence import SeqRecord, normalise, parse_fasta, soft_mask_runs
+from .sequence import SeqRecord, _apply_softmask_case, normalise, parse_fasta, soft_mask_runs
 from .specificity.paralog import ParalogPanel, assess_pair, assess_primer
 from .thermo.nn import SaltConditions
 from .variants.dual_strain import (
@@ -247,7 +248,11 @@ def _tail_fields(primer: Any, prefix: str) -> dict[str, Any]:
     }
 
 
-def _tail_shift(scheme: str) -> int:
+def _tail_shift(scheme: str, *, custom_forward: str = "", custom_reverse: str = "") -> int:
+    if scheme == "custom":
+        f = "".join(custom_forward.split())
+        r = "".join(custom_reverse.split())
+        return len(f) + len(r)
     mapping = TAIL_SCHEMES.get(scheme) or {}
     return sum(len(TAILS[t].seq) for t in mapping.values() if t in TAILS)
 
@@ -258,7 +263,9 @@ def _pair_rows(
     """Flat, display-ready rows; the UI should not have to walk nested dicts."""
     rows: list[dict[str, Any]] = []
     params = result.request.params
+    masked_template = _apply_softmask_case(result.template.seq, result.template.softmask)
     for pair in result.pairs:
+        amp_seq = masked_template[pair.forward.start : pair.reverse.end]
         row: dict[str, Any] = {
             "name": pair.name,
             # Annotated, not ordered: what is shown marks the tail in lower case.
@@ -278,6 +285,9 @@ def _pair_rows(
             **_tail_fields(pair.forward, "forward"),
             **_tail_fields(pair.reverse, "reverse"),
             "product_size": pair.product_size,
+            "amplicon_seq": amp_seq,
+            "amplicon_start": pair.forward.start + 1,
+            "amplicon_end": pair.reverse.end,
             "forward_tm": round(pair.forward.tm, 1),
             "reverse_tm": round(pair.reverse.tm, 1),
             "tm_diff": round(pair.tm_difference, 1),
@@ -323,6 +333,10 @@ def _package_result(
     result: DesignResult,
     *,
     tails: str = "none",
+    custom_forward_tail: str = "",
+    custom_reverse_tail: str = "",
+    cut_site: int | None = None,
+    sgrna_label: str = "",
     extra: dict[str, Any] | None = None,
     tables: list[dict[str, Any]] | None = None,
     secondary: SeqRecord | None = None,
@@ -330,7 +344,13 @@ def _package_result(
     extra_notes: list[str] | None = None,
 ) -> dict[str, Any]:
     plan = None
-    if result.pairs and tails and tails != "none":
+    if result.pairs and tails == "custom":
+        plan = apply_custom_tails(
+            result.pairs,
+            forward_tail=custom_forward_tail,
+            reverse_tail=custom_reverse_tail,
+        )
+    elif result.pairs and tails and tails != "none":
         plan = reaction_plan(result.pairs, scheme=tails)
     else:
         all_items = reaction_plan(result.pairs, scheme="none").oligos if result.pairs else []
@@ -341,6 +361,27 @@ def _package_result(
         merged_extra["dual_strain_comparison"] = comparison.to_dict()
     if extra_notes:
         merged_extra["mask_notes"] = list(extra_notes)
+
+    tail_shift = _tail_shift(
+        tails,
+        custom_forward=custom_forward_tail,
+        custom_reverse=custom_reverse_tail,
+    )
+    viz: dict[str, Any] = {
+        "template_name": result.template.name,
+        "template_length": len(result.template.seq),
+        "softmask": [[iv.start, iv.end] for iv in result.request.softmask][:250],
+        "variants": [[iv.start, iv.end] for iv in result.request.variants][:250],
+        "targets": [[iv.start, iv.end] for iv in result.request.targets][:50],
+        "excluded": [[iv.start, iv.end] for iv in result.request.excluded][:50],
+        "junctions": list(result.request.junctions),
+        "tail_shift": tail_shift,
+        "tails": tails,
+    }
+    if cut_site is not None and 1 <= cut_site <= len(result.template.seq):
+        viz["cut_site"] = int(cut_site)
+        if sgrna_label:
+            viz["sgrna_label"] = sgrna_label
 
     payload: dict[str, Any] = {
         "ok": True,
@@ -360,17 +401,7 @@ def _package_result(
         "tsv": write_tsv(result.pairs),
         "json": json.dumps(result_to_dict(result, extra=merged_extra or None), indent=2),
         "tables": list(tables or []),
-        "viz": {
-            "template_name": result.template.name,
-            "template_length": len(result.template.seq),
-            "softmask": [[iv.start, iv.end] for iv in result.request.softmask][:250],
-            "variants": [[iv.start, iv.end] for iv in result.request.variants][:250],
-            "targets": [[iv.start, iv.end] for iv in result.request.targets][:50],
-            "excluded": [[iv.start, iv.end] for iv in result.request.excluded][:50],
-            "junctions": list(result.request.junctions),
-            "tail_shift": _tail_shift(tails),
-            "tails": tails,
-        },
+        "viz": viz,
     }
     if result.pairs:
         oligos_for_plate = plan.oligos if plan else all_items
@@ -422,6 +453,18 @@ def _parse_int_list(raw: Any) -> list[int]:
     ]
 
 
+def _parse_cut_site(payload: dict[str, Any]) -> tuple[int | None, str]:
+    raw = payload.get("cut_site")
+    label = str(payload.get("sgrna_label") or "").strip()[:64]
+    if raw is None or str(raw).strip() == "":
+        return None, label
+    try:
+        pos = int(str(raw).strip())
+        return (pos if pos >= 1 else None), label
+    except ValueError:
+        return None, label
+
+
 def _mode_genotype(payload: dict[str, Any]) -> dict[str, Any]:
     template = parse_one_sequence(payload.get("template"), what="template", default_name="locus")
     params = build_params(payload)
@@ -429,6 +472,9 @@ def _mode_genotype(payload: dict[str, Any]) -> dict[str, Any]:
     softmask = build_softmask(template, payload)
     variants, mask_notes, secondary, comparison = build_variants_and_dual_strain(template, payload)
     tails = payload.get("tails") or "none"
+    custom_f = str(payload.get("custom_forward_tail") or "")
+    custom_r = str(payload.get("custom_reverse_tail") or "")
+    cut_site, sgrna_label = _parse_cut_site(payload)
     is_fluor = (payload.get("preset") == "genotyping-fluorescent") or (tails == "fluorescent")
 
     design = design_genotyping(
@@ -439,13 +485,14 @@ def _mode_genotype(payload: dict[str, Any]) -> dict[str, Any]:
         panel=panel,
         variants=variants,
         softmask=softmask,
-        tails=tails,
+        tails="none" if tails == "custom" else tails,
         is_fluorescent=is_fluor,
         name=payload.get("name") or None,
     )
+    shift = _tail_shift(tails, custom_forward=custom_f, custom_reverse=custom_r)
     tables = []
     if design.allele_sizes:
-        has_shift = _tail_shift(tails) > 0
+        has_shift = shift > 0
         if has_shift:
             tables.append(
                 {
@@ -460,7 +507,7 @@ def _mode_genotype(payload: dict[str, Any]) -> dict[str, Any]:
                         [
                             r["allele"],
                             r["size"],
-                            r["peak_size"],
+                            r["size"] + shift,
                             "yes" if r["resolvable_on_gel"] else "no (use capillary)",
                         ]
                         for r in design.allele_sizes
@@ -481,6 +528,10 @@ def _mode_genotype(payload: dict[str, Any]) -> dict[str, Any]:
     return _package_result(
         design.result,
         tails=tails,
+        custom_forward_tail=custom_f,
+        custom_reverse_tail=custom_r,
+        cut_site=cut_site,
+        sgrna_label=sgrna_label,
         extra=design.to_dict(),
         tables=tables,
         secondary=secondary,
@@ -1175,17 +1226,32 @@ def _mode_multiplex(payload: dict[str, Any]) -> dict[str, Any]:
         )
         for rec in records
     ]
+    custom_f = str(payload.get("custom_forward_tail") or "")
+    custom_r = str(payload.get("custom_reverse_tail") or "")
     design = design_multiplex(
         loci,
         params,
-        scheme=scheme,
+        scheme="none" if scheme == "custom" else scheme,
         min_size=int(payload.get("min_size") or 90),
         max_size=int(payload.get("max_size") or 440),
         min_peak_gap=int(payload.get("min_peak_gap") or 40),
     )
+    if scheme == "custom" and design.pairs:
+        design.plan = apply_custom_tails(
+            design.pairs,
+            forward_tail=custom_f,
+            reverse_tail=custom_r,
+        )
+        design.scheme = "custom"
+        design.tail_shift = _tail_shift("custom", custom_forward=custom_f, custom_reverse=custom_r)
 
+    masked_by_name = {
+        rec.name: _apply_softmask_case(rec.seq, rec.softmask) for rec in records
+    }
     pair_rows: list[dict[str, Any]] = []
     for pair in design.pairs:
+        tpl_masked = masked_by_name.get(pair.name, "")
+        amp_seq = tpl_masked[pair.forward.start : pair.reverse.end] if tpl_masked else ""
         pair_rows.append(
             {
                 "name": pair.name,
@@ -1204,6 +1270,9 @@ def _mode_multiplex(payload: dict[str, Any]) -> dict[str, Any]:
                 **_tail_fields(pair.forward, "forward"),
                 **_tail_fields(pair.reverse, "reverse"),
                 "product_size": pair.product_size,
+                "amplicon_seq": amp_seq,
+                "amplicon_start": pair.forward.start + 1,
+                "amplicon_end": pair.reverse.end,
                 "forward_tm": round(pair.forward.tm, 1),
                 "reverse_tm": round(pair.reverse.tm, 1),
                 "tm_diff": round(pair.tm_difference, 1),
@@ -1431,6 +1500,8 @@ def _mode_batch(payload: dict[str, Any]) -> dict[str, Any]:
     batch_params = params.replace(max_pairs=pairs_per_locus)
     panel = build_panel(payload)
     tails = payload.get("tails") or "none"
+    custom_f = str(payload.get("custom_forward_tail") or "")
+    custom_r = str(payload.get("custom_reverse_tail") or "")
     ignore_sm = bool(payload.get("ignore_softmask") or payload.get("respect_softmask") is False)
 
     all_pairs = []
@@ -1456,7 +1527,9 @@ def _mode_batch(payload: dict[str, Any]) -> dict[str, Any]:
             warnings.append(f"{rec.name}: {exc}")
             continue
         if res.pairs:
-            if tails != "none":
+            if tails == "custom":
+                apply_custom_tails(res.pairs, forward_tail=custom_f, reverse_tail=custom_r)
+            elif tails != "none":
                 reaction_plan(res.pairs, scheme=tails)
             all_pairs.extend(res.pairs)
             pair_rows.extend(_pair_rows(res))
@@ -1468,7 +1541,12 @@ def _mode_batch(payload: dict[str, Any]) -> dict[str, Any]:
             summary_rows.append([rec.name, len(rec.seq), "NO PAIR", "—", res.diagnosis()])
             warnings.append(f"{rec.name}: no pair found")
 
-    plan = reaction_plan(all_pairs, scheme=tails) if all_pairs and tails != "none" else None
+    if all_pairs and tails == "custom":
+        plan = apply_custom_tails(all_pairs, forward_tail=custom_f, reverse_tail=custom_r)
+    elif all_pairs and tails != "none":
+        plan = reaction_plan(all_pairs, scheme=tails)
+    else:
+        plan = None
     plate_items = (
         plan.oligos if plan else (reaction_plan(all_pairs, scheme="none").oligos if all_pairs else [])
     )
@@ -1511,6 +1589,7 @@ def _mode_design(payload: dict[str, Any]) -> dict[str, Any]:
     panel = build_panel(payload)
     softmask = build_softmask(template, payload)
     variants, mask_notes, secondary, comparison = build_variants_and_dual_strain(template, payload)
+    cut_site, sgrna_label = _parse_cut_site(payload)
 
     result = run_design(
         DesignRequest(
@@ -1528,6 +1607,10 @@ def _mode_design(payload: dict[str, Any]) -> dict[str, Any]:
     return _package_result(
         result,
         tails=payload.get("tails") or "none",
+        custom_forward_tail=str(payload.get("custom_forward_tail") or ""),
+        custom_reverse_tail=str(payload.get("custom_reverse_tail") or ""),
+        cut_site=cut_site,
+        sgrna_label=sgrna_label,
         secondary=secondary,
         comparison=comparison,
         extra_notes=mask_notes,
@@ -1745,6 +1828,13 @@ def ui_metadata() -> dict[str, Any]:
     """Everything the form needs to build itself, so nothing is hard-coded in HTML."""
     from . import __version__
 
+    preset_defaults: dict[str, dict[str, Any]] = {
+        "default": {k: getattr(DesignParams(), k) for k in TUNABLE},
+    }
+    for pname in sorted(PRESET_DESCRIPTIONS):
+        p = get_preset(pname)
+        preset_defaults[pname] = {k: getattr(p, k) for k in TUNABLE}
+
     return {
         "version": __version__,
         "modes": list(MODES),
@@ -1752,6 +1842,7 @@ def ui_metadata() -> dict[str, Any]:
             {"name": name, "description": desc}
             for name, desc in sorted(PRESET_DESCRIPTIONS.items())
         ],
+        "preset_defaults": preset_defaults,
         "tail_schemes": [
             {"name": name, "description": SCHEME_DESCRIPTIONS.get(name, "")}
             for name in sorted(TAIL_SCHEMES)

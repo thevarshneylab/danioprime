@@ -208,6 +208,7 @@ TAIL_SCHEMES: dict[str, dict[str, str]] = {
     # for both the antisense probe and its sense control.
     "riboprobe-dual-t7-sp6": {"forward": "SP6", "reverse": "T7"},
     "riboprobe-dual-t7-t3": {"forward": "T3", "reverse": "T7"},
+    "custom": {},
     "none": {},
 }
 
@@ -225,6 +226,7 @@ SCHEME_DESCRIPTIONS: dict[str, str] = {
     "riboprobe-sp6-sense": "SP6 on the forward primer: transcribes the sense (control) probe",
     "riboprobe-dual-t7-sp6": "SP6 forward + T7 reverse: one product makes both probes",
     "riboprobe-dual-t7-t3": "T3 forward + T7 reverse: one product makes both probes",
+    "custom": "Custom 5' forward and/or reverse tails (cloning overhangs, restriction sites, barcodes)",
     "none": "no tails",
 }
 
@@ -256,6 +258,10 @@ def tail_style(name: str) -> TailStyle:
     every machine. Never raises: a missing colour must not be able to stop a
     report from being written.
     """
+    if name == "Custom_F":
+        return TailStyle(light="#6d28d9", dark="#c4b5fd", ansi=99)
+    if name == "Custom_R":
+        return TailStyle(light="#be185d", dark="#f472b6", ansi=169)
     tail = TAILS.get(name)
     if tail is not None and tail.style is not None:
         return tail.style
@@ -518,3 +524,56 @@ def pcr_setup_summary(
         "extension_q5_s": ext_q5_s,
         "primer_mix": primer_mix,
     }
+
+
+def apply_custom_tails(
+    pairs: Iterable[PrimerPair],
+    *,
+    forward_tail: str = "",
+    reverse_tail: str = "",
+) -> ReactionPlan:
+    """Attach user-supplied 5' custom tails to *pairs* and build a :class:`ReactionPlan`."""
+    f_seq = normalise(forward_tail.strip(), allow_ambiguous=False) if forward_tail.strip() else ""
+    r_seq = normalise(reverse_tail.strip(), allow_ambiguous=False) if reverse_tail.strip() else ""
+    pair_list = list(pairs)
+    items: list[OrderItem] = []
+    for pair in pair_list:
+        pair.forward.tail = f_seq
+        pair.forward.tail_name = "Custom_F" if f_seq else ""
+        pair.reverse.tail = r_seq
+        pair.reverse.tail_name = "Custom_R" if r_seq else ""
+        for role, primer in (("forward", pair.forward), ("reverse", pair.reverse)):
+            suffix = "F" if role == "forward" else "R"
+            items.append(
+                OrderItem(
+                    name=f"{pair.name}_{suffix}" if pair.name else role,
+                    sequence=primer.ordered_seq,
+                    annotated=primer.annotated_seq,
+                    length=len(primer.ordered_seq),
+                    role=role,
+                    tail=primer.tail_name,
+                    annealing_seq=primer.seq,
+                    gc_percent=gc_percent(primer.seq),
+                    note=(
+                        f"{primer.tail_name} (+{len(primer.tail)} nt); Tm {primer.tm:.1f}C "
+                        f"refers to the {len(primer.seq)} nt annealing portion only"
+                        if primer.tail_name
+                        else f"Tm {primer.tm:.1f}C"
+                    ),
+                )
+            )
+    plan = ReactionPlan(scheme="custom", oligos=items)
+    bits = []
+    if f_seq:
+        bits.append(f"Forward 5' tail ({len(f_seq)} nt): {f_seq}")
+    if r_seq:
+        bits.append(f"Reverse 5' tail ({len(r_seq)} nt): {r_seq}")
+    if bits:
+        plan.notes.append(
+            "Custom 5' tails attached — "
+            + "; ".join(bits)
+            + f" (total +{len(f_seq) + len(r_seq)} bp shift). Annealing Tm reflects the "
+            "upper-case gene-specific portion only."
+        )
+    return plan
+

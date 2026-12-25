@@ -76,6 +76,93 @@ def _locus_to_fasta(locus: Locus, wrap: int = 70) -> str:
     return f">{rec.name} {rec.description}\n{wrapped}\n"
 
 
+def _discover_ohnologs(symbol: str, *, timeout: float = 5.0) -> list[dict[str, Any]]:
+    """Best-effort zebrafish ohnolog / paralog lookup via Ensembl REST.
+
+    Returns up to 3 candidate paralog symbols (prioritising teleost ``a``/``b``
+    ohnolog counterparts such as ``myo7aa`` <-> ``myo7ab``) so the web UI can
+    offer a one-click Avoid-Panel load without ever failing the primary fetch.
+    """
+    import urllib.request
+
+    sym = symbol.strip()
+    if not sym or ":" in sym:
+        return []
+    candidates: list[dict[str, Any]] = []
+    seen: set[str] = {sym.lower()}
+
+    # Fast check for classic teleost a/b ohnolog sibling (e.g. myo7aa -> myo7ab)
+    low = sym.lower()
+    if len(low) >= 4 and low[-1] in {"a", "b"} and low[-2].isalpha():
+        sibling = sym[:-1] + ("b" if low[-1] == "a" else "a")
+        try:
+            url = (
+                "https://rest.ensembl.org/lookup/symbol/danio_rerio/"
+                f"{urllib.parse.quote(sibling)}?content-type=application/json"
+            )
+            req = urllib.request.Request(url, headers={"User-Agent": f"danioprime/{__version__}"})
+            with urllib.request.urlopen(req, timeout=min(timeout, 4.0)) as resp:
+                info = json.loads(resp.read().decode("utf-8"))
+            if info.get("id") and info.get("display_name"):
+                disp = str(info["display_name"])
+                if disp.lower() not in seen:
+                    seen.add(disp.lower())
+                    candidates.append(
+                        {
+                            "symbol": disp,
+                            "ensembl_id": str(info["id"]),
+                            "kind": "ohnolog",
+                            "description": str(info.get("description") or "").split("[")[0].strip(),
+                        }
+                    )
+        except Exception:  # noqa: BLE001 - best-effort enrichment
+            pass
+
+    if candidates:
+        return candidates
+
+    # Fallback: query Ensembl paralogues for the primary gene symbol
+    try:
+        url = (
+            "https://rest.ensembl.org/homology/symbol/danio_rerio/"
+            f"{urllib.parse.quote(sym)}?type=paralogues;sequence=none;content-type=application/json"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": f"danioprime/{__version__}"})
+        with urllib.request.urlopen(req, timeout=min(timeout, 5.0)) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        homs = (data.get("data") or [{}])[0].get("homologies") or []
+        scored = sorted(
+            (
+                (float((h.get("target") or {}).get("perc_id") or 0.0), str((h.get("target") or {}).get("id") or ""))
+                for h in homs
+                if (h.get("target") or {}).get("species") == "danio_rerio"
+            ),
+            reverse=True,
+        )
+        for perc_id, gid in scored[:2]:
+            if not gid or perc_id < 35.0:
+                continue
+            lurl = f"https://rest.ensembl.org/lookup/id/{urllib.parse.quote(gid)}?content-type=application/json"
+            lreq = urllib.request.Request(lurl, headers={"User-Agent": f"danioprime/{__version__}"})
+            with urllib.request.urlopen(lreq, timeout=min(timeout, 4.0)) as lresp:
+                ginfo = json.loads(lresp.read().decode("utf-8"))
+            disp = str(ginfo.get("display_name") or "").strip()
+            if disp and disp.lower() not in seen:
+                seen.add(disp.lower())
+                candidates.append(
+                    {
+                        "symbol": disp,
+                        "ensembl_id": gid,
+                        "perc_id": round(perc_id, 1),
+                        "kind": "paralog",
+                        "description": str(ginfo.get("description") or "").split("[")[0].strip(),
+                    }
+                )
+    except Exception:  # noqa: BLE001 - best-effort enrichment
+        pass
+    return candidates
+
+
 def handle_fetch_request(payload: dict[str, Any], *, transport: Any = None) -> dict[str, Any]:
     """Execute a server-side gene or region fetch on GRCz12tu, GRCz13ab, or danRer11."""
     target = str(payload.get("target") or "").strip()
@@ -104,12 +191,15 @@ def handle_fetch_request(payload: dict[str, Any], *, transport: Any = None) -> d
                 timeout=timeout,
                 base_url=base_url,
             )
-            return {
+            resp_tx: dict[str, Any] = {
                 "ok": True,
                 "fasta": _locus_to_fasta(locus),
                 "locus": locus.to_dict(),
                 "warnings": [*warnings, *locus.warnings],
             }
+            if transport is None and not payload.get("skip_ohnologs"):
+                resp_tx["ohnologs"] = _discover_ohnologs(target, timeout=min(timeout, 5.0))
+            return resp_tx
 
         chrom = start = end = None
         parsed_chrom, interval = (None, None)
@@ -201,6 +291,8 @@ def handle_fetch_request(payload: dict[str, Any], *, transport: Any = None) -> d
             "locus": locus.to_dict(),
             "warnings": [*warnings, *locus.warnings],
         }
+        if transport is None and not payload.get("skip_ohnologs"):
+            response["ohnologs"] = _discover_ohnologs(target, timeout=min(timeout, 5.0))
 
         if dual_strain:
             other_asm = "GRCz13ab" if canonical != "GRCz13ab" else "GRCz12tu"

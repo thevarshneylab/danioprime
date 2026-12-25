@@ -160,6 +160,23 @@ class TestIndexHtml:
         ):
             assert f'data-tunable="{key}"' in html, f"{key} should be visible in #size-card"
 
+    def test_upgraded_workbench_controls(self, html):
+        for marker in (
+            'id="hero-demo-btn"',
+            'id="history-btn"',
+            'id="history-drawer"',
+            'id="g-sgrna"',
+            'id="d-sgrna"',
+            'id="a-sgrna"',
+            'id="j-sgrna"',
+            'id="custom-tails-row"',
+            'id="print-sheet"',
+            "data-gel-pct",
+            "data-copy-oligo",
+            "data-copy-amp",
+        ):
+            assert marker in html, f"{marker} missing from web/index.html"
+
     def test_the_cut_site_inputs_are_gone(self, html):
         """They would send payload keys the backend no longer reads."""
         for stale in ('id="g-proto"', 'id="g-cut"', 'id="g-nuclease"', 'id="g-protected"',
