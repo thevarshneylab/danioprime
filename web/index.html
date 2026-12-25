@@ -806,15 +806,12 @@ details.adv[open] summary { margin-bottom: 11px; padding-bottom: 9px; border-bot
 .msg.good { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok-border); }
 .msg.info { background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-border); }
 
-/* 2-Column Visual Deck: Locus Map + Virtual Gel/Capillary */
+/* Stacked Full-Width Visual Deck: Locus Map (Row 1) + Virtual Gel/Capillary (Row 2) */
 .vizgrid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 14px;
   margin-bottom: 16px;
-}
-@media (min-width: 1280px) {
-  .vizgrid.two { grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); }
 }
 .vizbox {
   background: var(--panel);
@@ -3204,26 +3201,26 @@ function gelY(bp, topY, botY, pct = 2) {
 function renderGelSvg(title, lanes, opts = {}) {
   const pct = opts.pct || gelPct || 2;
   const interactive = !!opts.interactive;
-  const W = 480, H = 184, topY = 30, botY = 160;
-  const laneW = (W - 44) / lanes.length;
+  const W = 680, H = 216, topY = 34, botY = 186;
+  const laneW = (W - 56) / lanes.length;
   const items = [
     `<defs><linearGradient id="gelbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d1626"/><stop offset="100%" stop-color="#17253b"/></linearGradient></defs>`,
-    `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="url(#gelbg)"/>`,
+    `<rect x="0" y="0" width="${W}" height="${H}" rx="9" fill="url(#gelbg)"/>`,
   ];
   const labelLadderSet = new Set(gelLadder === 50 ? [50, 100, 150, 200, 300, 500, 750, 1000] : [100, 200, 300, 500, 1000]);
   lanes.forEach((lane, idx) => {
-    const cx = 22 + idx * laneW + laneW / 2;
-    const bw = Math.min(44, laneW - 14);
-    items.push(`<rect x="${(cx - bw / 2).toFixed(1)}" y="13" width="${bw.toFixed(1)}" height="6" rx="1.5" fill="#2c3e59"/>`);
-    items.push(`<text x="${cx.toFixed(1)}" y="175" text-anchor="middle" font-size="10.5" font-weight="600" fill="#cbd8ec" font-family="var(--sans)">${esc(lane.label)}</text>`);
+    const cx = 28 + idx * laneW + laneW / 2;
+    const bw = Math.min(58, laneW - 22);
+    items.push(`<rect x="${(cx - bw / 2).toFixed(1)}" y="14" width="${bw.toFixed(1)}" height="7" rx="1.8" fill="#2c3e59"/>`);
+    items.push(`<text x="${cx.toFixed(1)}" y="204" text-anchor="middle" font-size="11.5" font-weight="600" fill="#cbd8ec" font-family="var(--sans)">${esc(lane.label)}</text>`);
     for (const bp of lane.bands) {
       const y = gelY(bp, topY, botY, pct);
       const col = lane.isLadder ? "#7e95b8" : (lane.highlight ? "#f48a97" : "#9dc4ff");
-      const thick = lane.isLadder && (bp === 500 || bp === 1000 || bp === 200) ? 3.1 : 2.7;
+      const thick = lane.isLadder && (bp === 500 || bp === 1000 || bp === 200) ? 3.5 : 3.0;
       const tip = esc(`${lane.label} band: ${bp} bp (${pct}% agarose)`);
-      items.push(`<rect x="${(cx - bw / 2 + 2).toFixed(1)}" y="${(y - thick / 2).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${thick}" rx="1.3" fill="${col}" opacity="${lane.isLadder ? "0.75" : "0.96"}" data-tip="${tip}"><title>${tip}</title></rect>`);
+      items.push(`<rect x="${(cx - bw / 2 + 2).toFixed(1)}" y="${(y - thick / 2).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${thick}" rx="1.5" fill="${col}" opacity="${lane.isLadder ? "0.78" : "0.96"}" data-tip="${tip}"><title>${tip}</title></rect>`);
       if (!lane.isLadder || labelLadderSet.has(bp)) {
-        items.push(`<text x="${(cx + bw / 2 + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" font-size="8.5" fill="${lane.isLadder ? "#8fa6c7" : "#eaf2ff"}" font-family="var(--mono)">${bp}</text>`);
+        items.push(`<text x="${(cx + bw / 2 + 5).toFixed(1)}" y="${(y + 3.5).toFixed(1)}" font-size="10" fill="${lane.isLadder ? "#8fa6c7" : "#eaf2ff"}" font-family="var(--mono)">${bp}</text>`);
       }
     }
   });
