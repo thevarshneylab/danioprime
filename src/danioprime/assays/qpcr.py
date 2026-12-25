@@ -121,6 +121,25 @@ def assess_gdna_protection(
     return rows
 
 
+def _parse_header_junctions(description: str) -> tuple[tuple[int, ...], dict[int, int]]:
+    """Extract junctions=... and introns=pos:len,... embedded by fetch_transcript."""
+    import re
+
+    junctions: list[int] = []
+    introns: dict[int, int] = {}
+    m_j = re.search(r"\bjunctions=([0-9,]+)", description or "")
+    if m_j:
+        junctions = [int(x) for x in m_j.group(1).split(",") if x.isdigit()]
+    m_i = re.search(r"\bintrons=([0-9:,]+)", description or "")
+    if m_i:
+        for pair in m_i.group(1).split(","):
+            if ":" in pair:
+                k, v = pair.split(":", 1)
+                if k.isdigit() and v.isdigit():
+                    introns[int(k)] = int(v)
+    return tuple(junctions), introns
+
+
 def design_qpcr(
     transcript: SeqRecord,
     params: DesignParams,
@@ -131,7 +150,12 @@ def design_qpcr(
     junction_flank: int = 60,
     panel: ParalogPanel | None = None,
     variants: IntervalSet | None = None,
+    softmask: IntervalSet | None = None,
+    intron_sizes: dict[int, int] | None = None,
     min_protective_intron: int = 1000,
+    blast_db: str | None = None,
+    bowtie2_index: str | None = None,
+    external_threads: int = 1,
     name: str | None = None,
 ) -> QpcrDesign:
     """Design a qPCR pair on a spliced transcript.
@@ -145,16 +169,21 @@ def design_qpcr(
     search much cheaper than scoring the whole transcript and discarding
     almost all of it.
     """
+    resolved_introns: dict[int, int] = dict(intron_sizes or {})
     if transcript_model is not None:
         junctions = transcript_model.junction_offsets()
-        intron_sizes = intron_sizes_from_transcript(transcript_model)
+        resolved_introns = intron_sizes_from_transcript(transcript_model)
         if transcript_model.spliced_length != len(transcript.seq):
             raise DesignError(
                 f"transcript model says {transcript_model.spliced_length} nt but the "
                 f"supplied sequence is {len(transcript.seq)} nt; they must correspond"
             )
-    else:
-        intron_sizes = {}
+    elif not junctions and transcript.description:
+        hdr_j, hdr_i = _parse_header_junctions(transcript.description)
+        if hdr_j:
+            junctions = hdr_j
+        if hdr_i and not resolved_introns:
+            resolved_introns = hdr_i
 
     n = len(transcript.seq)
     bad = [j for j in junctions if not 0 < j < n]
@@ -181,14 +210,21 @@ def design_qpcr(
         forward_search = windows
         reverse_search = windows
 
+    if softmask is None and transcript.softmask:
+        softmask = IntervalSet(Interval(a, b) for a, b in transcript.softmask)
+
     request = DesignRequest(
         template=transcript,
         params=params,
         forward_search=forward_search,
         reverse_search=reverse_search,
         variants=variants or IntervalSet(),
+        softmask=softmask or IntervalSet(),
         junctions=tuple(junctions),
         panel=panel,
+        blast_db=blast_db,
+        bowtie2_index=bowtie2_index,
+        external_threads=external_threads,
         require_spanning="either" if require_junction_spanning else None,
         name=name or f"{transcript.name}_qpcr",
         context={
@@ -198,6 +234,7 @@ def design_qpcr(
         },
     )
     result = run_design(request)
+    intron_sizes = resolved_introns
 
     if require_junction_spanning:
         spanning = [

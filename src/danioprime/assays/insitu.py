@@ -336,10 +336,14 @@ def design_insitu(
     scheme: str = "riboprobe-t7",
     panel: ParalogPanel | None = None,
     variants: IntervalSet | None = None,
+    softmask: IntervalSet | None = None,
     targets: IntervalSet | None = None,
     sense_control: bool = True,
     min_identity: float = CROSS_HYB_IDENTITY,
     min_block: int = CROSS_HYB_MIN_LENGTH,
+    blast_db: str | None = None,
+    bowtie2_index: str | None = None,
+    external_threads: int = 1,
     name: str | None = None,
 ) -> InSituDesign:
     """Design a template for riboprobe synthesis.
@@ -353,6 +357,8 @@ def design_insitu(
     long and similar enough to cross-hybridise, which is a different and
     stricter question than whether the primers discriminate.
     """
+    from ..design.regions import Interval
+
     if scheme not in TAIL_SCHEMES:
         raise DesignError(
             f"unknown tail scheme {scheme!r}; riboprobe schemes are "
@@ -364,13 +370,20 @@ def design_insitu(
             f"transcribed. Choose one of: {', '.join(RIBOPROBE_SCHEMES)}"
         )
 
+    if softmask is None and template.softmask:
+        softmask = IntervalSet(Interval(a, b) for a, b in template.softmask)
+
     result = run_design(
         DesignRequest(
             template=template,
             params=params,
             targets=targets or IntervalSet(),
             variants=variants or IntervalSet(),
+            softmask=softmask or IntervalSet(),
             panel=panel,
+            blast_db=blast_db,
+            bowtie2_index=bowtie2_index,
+            external_threads=external_threads,
             name=name or f"{template.name}_probe",
             context={"assay": "insitu", "scheme": scheme},
         )

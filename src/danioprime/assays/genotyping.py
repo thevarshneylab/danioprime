@@ -65,16 +65,27 @@ class GenotypingDesign:
 
 
 def predict_allele_sizes(
-    wt_size: int, indels: tuple[int, ...] = DEFAULT_EXPECTED_INDELS
+    wt_size: int,
+    indels: tuple[int, ...] = DEFAULT_EXPECTED_INDELS,
+    *,
+    tail_shift: int = 0,
 ) -> list[dict[str, Any]]:
     """Product sizes for a wild-type and a set of hypothetical indel alleles.
 
     Also flags which of them a standard 2% agarose gel will not separate from
     wild type, because that determines whether the assay needs PAGE, fragment
-    analysis or a restriction digest instead.
+    analysis or a restriction digest instead. When *tail_shift* is non-zero
+    (e.g. +25 bp for M13F + pig-tail fluorescent PCR), ``peak_size`` records
+    the shifted fragment-analysis size alongside the un-tailed ``size``.
     """
     rows: list[dict[str, Any]] = [
-        {"allele": "wild type", "indel": 0, "size": wt_size, "resolvable_on_gel": True}
+        {
+            "allele": "wild type",
+            "indel": 0,
+            "size": wt_size,
+            "peak_size": wt_size + tail_shift,
+            "resolvable_on_gel": True,
+        }
     ]
     for indel in sorted(indels):
         if indel == 0:
@@ -90,10 +101,32 @@ def predict_allele_sizes(
                 "allele": f"{indel:+d} bp",
                 "indel": indel,
                 "size": size,
+                "peak_size": size + tail_shift,
                 "resolvable_on_gel": resolvable,
             }
         )
     return rows
+
+
+def _scheme_tail_shift(scheme: str) -> int:
+    if not scheme or scheme == "none":
+        return 0
+    from .tails import TAIL_SCHEMES, TAILS
+
+    mapping = TAIL_SCHEMES.get(scheme) or {}
+    return sum(len(TAILS[name].seq) for name in mapping.values() if name in TAILS)
+
+
+def _slice_softmask(
+    runs: list[tuple[int, int]], start: int, end: int, dest_offset: int = 0
+) -> list[Interval]:
+    out: list[Interval] = []
+    for a, b in runs:
+        lo = max(a, start)
+        hi = min(b, end)
+        if hi > lo:
+            out.append(Interval(lo - start + dest_offset, hi - start + dest_offset))
+    return out
 
 
 def design_genotyping(
@@ -103,8 +136,15 @@ def design_genotyping(
     targets: IntervalSet | None = None,
     panel: ParalogPanel | None = None,
     variants: IntervalSet | None = None,
+    softmask: IntervalSet | None = None,
     excluded: IntervalSet | None = None,
     expected_indels: tuple[int, ...] = DEFAULT_EXPECTED_INDELS,
+    tails: str = "none",
+    is_fluorescent: bool = False,
+    blast_db: str | None = None,
+    bowtie2_index: str | None = None,
+    external_threads: int = 1,
+    target_locus: tuple[str, int, int] | None = None,
     name: str | None = None,
 ) -> GenotypingDesign:
     """Design a pair for genotyping, and say what its readout can resolve.
@@ -123,6 +163,9 @@ def design_genotyping(
                 f"target {interval.start + 1}-{interval.end} lies outside the template (1-{n})"
             )
 
+    if softmask is None and template.softmask:
+        softmask = IntervalSet(Interval(a, b) for a, b in template.softmask)
+
     request = DesignRequest(
         template=template,
         params=params,
@@ -131,21 +174,36 @@ def design_genotyping(
         # primer inside the lesion does not amplify the mutant allele.
         excluded=(excluded or IntervalSet()).union(targets),
         variants=variants or IntervalSet(),
+        softmask=softmask or IntervalSet(),
         panel=panel,
+        blast_db=blast_db,
+        bowtie2_index=bowtie2_index,
+        external_threads=external_threads,
+        target_locus=target_locus,
         name=name or f"{template.name}_gt",
         context={"assay": "genotyping"},
     )
     result = run_design(request)
 
+    tail_shift = _scheme_tail_shift(tails)
+    fluorescent_mode = is_fluorescent or tails == "fluorescent"
     design = GenotypingDesign(result=result, expected_indels=expected_indels)
     if result.best:
-        design.allele_sizes = predict_allele_sizes(result.best.product_size, expected_indels)
+        design.allele_sizes = predict_allele_sizes(
+            result.best.product_size, expected_indels, tail_shift=tail_shift
+        )
         unresolvable = [r["allele"] for r in design.allele_sizes if not r["resolvable_on_gel"]]
-        if unresolvable:
+        if unresolvable and not fluorescent_mode:
             result.warnings.append(
                 f"a {result.best.product_size} bp product will not resolve "
                 f"{', '.join(unresolvable)} alleles on a standard gel; consider the "
                 "'genotyping-fluorescent' preset, a dCAPS assay, or PAGE"
+            )
+        elif fluorescent_mode and tail_shift:
+            result.warnings.append(
+                f"capillary fragment analysis resolves 1 bp indels; with '{tails}' tails "
+                f"(+{tail_shift} bp), the wild-type peak migrates at "
+                f"~{result.best.product_size + tail_shift} bp"
             )
     return design
 
@@ -161,6 +219,10 @@ def design_junction_pcr(
     homology_arm: int = 0,
     panel: ParalogPanel | None = None,
     variants: IntervalSet | None = None,
+    softmask: IntervalSet | None = None,
+    blast_db: str | None = None,
+    bowtie2_index: str | None = None,
+    external_threads: int = 1,
     name: str | None = None,
 ) -> dict[str, DesignResult]:
     """Design the two junction PCRs that verify a targeted knock-in.
@@ -177,25 +239,41 @@ def design_junction_pcr(
     if not 0 <= insertion_point <= n:
         raise DesignError(f"insertion point {insertion_point + 1} lies outside the genomic template")
 
+    genomic_runs = (
+        [(iv.start, iv.end) for iv in softmask]
+        if softmask is not None
+        else list(genomic.softmask)
+    )
+    variant_runs = [(iv.start, iv.end) for iv in variants] if variants else []
+
     out: dict[str, DesignResult] = {}
 
     # 5' junction: forward primer in genomic sequence upstream of the arm,
     # reverse primer reading back out of the cassette's 5' end.
+    g5_lo = max(0, insertion_point - genomic_flank)
+    g5_hi = insertion_point
     five_template = SeqRecord(
         name=f"{genomic.name}_5p_junction",
-        seq=genomic.seq[max(0, insertion_point - genomic_flank) : insertion_point]
-        + cassette.seq[:cassette_depth],
+        seq=genomic.seq[g5_lo:g5_hi] + cassette.seq[:cassette_depth],
     )
-    boundary_5 = min(insertion_point, genomic_flank)
+    boundary_5 = g5_hi - g5_lo
+    sm_5 = IntervalSet(_slice_softmask(genomic_runs, g5_lo, g5_hi, dest_offset=0))
+    var_5 = IntervalSet(_slice_softmask(variant_runs, g5_lo, g5_hi, dest_offset=0))
     out["5prime"] = run_design(
         DesignRequest(
             template=five_template,
             params=params,
             forward_search=IntervalSet([Interval(0, max(1, boundary_5 - homology_arm))]),
             reverse_search=IntervalSet([Interval(boundary_5, len(five_template.seq))]),
-            targets=IntervalSet([Interval(max(0, boundary_5 - 1), min(len(five_template.seq), boundary_5 + 1))]),
+            targets=IntervalSet(
+                [Interval(max(0, boundary_5 - 1), min(len(five_template.seq), boundary_5 + 1))]
+            ),
             panel=panel,
-            variants=variants or IntervalSet(),
+            variants=var_5,
+            softmask=sm_5,
+            blast_db=blast_db,
+            bowtie2_index=bowtie2_index,
+            external_threads=external_threads,
             name=name and f"{name}_5p" or f"{genomic.name}_5p",
             context={"assay": "junction-pcr", "junction": "5prime", "boundary": boundary_5},
         )
@@ -203,12 +281,15 @@ def design_junction_pcr(
 
     # 3' junction: forward primer inside the cassette, reverse primer in
     # genomic sequence downstream of the arm.
+    g3_lo = insertion_point
+    g3_hi = min(n, insertion_point + genomic_flank)
     three_template = SeqRecord(
         name=f"{genomic.name}_3p_junction",
-        seq=cassette.seq[-cassette_depth:]
-        + genomic.seq[insertion_point : insertion_point + genomic_flank],
+        seq=cassette.seq[-cassette_depth:] + genomic.seq[g3_lo:g3_hi],
     )
     boundary_3 = min(cassette_depth, len(cassette.seq))
+    sm_3 = IntervalSet(_slice_softmask(genomic_runs, g3_lo, g3_hi, dest_offset=boundary_3))
+    var_3 = IntervalSet(_slice_softmask(variant_runs, g3_lo, g3_hi, dest_offset=boundary_3))
     out["3prime"] = run_design(
         DesignRequest(
             template=three_template,
@@ -217,9 +298,15 @@ def design_junction_pcr(
             reverse_search=IntervalSet(
                 [Interval(min(len(three_template.seq), boundary_3 + homology_arm), len(three_template.seq))]
             ),
-            targets=IntervalSet([Interval(max(0, boundary_3 - 1), min(len(three_template.seq), boundary_3 + 1))]),
+            targets=IntervalSet(
+                [Interval(max(0, boundary_3 - 1), min(len(three_template.seq), boundary_3 + 1))]
+            ),
             panel=panel,
-            variants=variants or IntervalSet(),
+            variants=var_3,
+            softmask=sm_3,
+            blast_db=blast_db,
+            bowtie2_index=bowtie2_index,
+            external_threads=external_threads,
             name=name and f"{name}_3p" or f"{genomic.name}_3p",
             context={"assay": "junction-pcr", "junction": "3prime", "boundary": boundary_3},
         )

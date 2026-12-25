@@ -104,6 +104,84 @@ const CASES = [
     },
   },
   {
+    name: "arms",
+    payload: () => ({
+      mode: "arms", preset: "genotyping-gel",
+      overrides: { max_product_size: "600" },
+      template: read("demogenea_locus.fa"), variant_position: "1768", variant_base: "C",
+    }),
+    expect: (r) => {
+      if (!r.tables?.[0]?.rows?.length) return "no Tetra-Primer ARMS assays";
+      if (!r.extra?.digest_preview?.het_bands?.length) return "no ARMS gel preview bands";
+      return null;
+    },
+  },
+  {
+    name: "hcr",
+    payload: () => ({
+      mode: "hcr", amplifier: "B1", max_probes: "10",
+      template: read("demogenea_transcript.fa"), avoid: read("demogeneb_transcript.fa"),
+    }),
+    expect: (r) => {
+      if (!r.tables?.[0]?.rows?.length) return "no HCR v3.0 probe pairs";
+      if (!r.order_sheet?.includes("Pool name")) return "no IDT oPool export";
+      return null;
+    },
+  },
+  {
+    name: "junction",
+    payload: () => ({
+      mode: "junction", preset: "genotyping-gel", overrides: { max_pairs: "2" },
+      template: read("demogenea_locus.fa"), cassette: read("reporter_cassette.fa"),
+      insert_at: "1768", genomic_flank: "500", cassette_depth: "400", homology_arm: "50",
+    }),
+    expect: (r) => {
+      if (!r.pairs.length) return "no knock-in junction pairs";
+      if (!r.tables.some((t) => /junction/i.test(t.title))) return "no junction summary table";
+      return null;
+    },
+  },
+  {
+    name: "multiplex",
+    payload: () => ({
+      mode: "multiplex", preset: "genotyping-fluorescent", tails: "fluorescent",
+      template: read("myo7aa_locus.fa") + "\n" + read("demogenea_locus.fa"),
+      min_size: "100", max_size: "420", min_peak_gap: "40",
+    }),
+    expect: (r) => {
+      if (r.pairs.length < 2) return "multiplex did not return pairs for both loci";
+      if (!r.order_sheet?.includes("M13F_universal")) return "missing shared fluorescent companion";
+      return null;
+    },
+  },
+  {
+    name: "migrate",
+    payload: () => ({
+      mode: "migrate", preset: "default",
+      template: read("demogenea_locus.fa"),
+      primers: "legacy_good\tGTGGCTCATAACCTGTGATAG\tCTATCTGTATGCCGCGATG\nlegacy_dead\tACGTACGTACGTACGTACGT\tTGCATGCATGCATGCATGCA",
+      redesign_failed: true,
+    }),
+    expect: (r) => {
+      const tbl = r.tables?.[0];
+      if (!tbl || tbl.rows.length !== 2) return "expected 2 audited legacy pairs";
+      if (!tbl.rows.some((row) => row[1] === "FAIL")) return "failed to mark broken primer pair as FAIL";
+      return null;
+    },
+  },
+  {
+    name: "batch",
+    payload: () => ({
+      mode: "batch", preset: "genotyping-gel", tails: "none", pairs_per_locus: "1",
+      template: read("myo7aa_locus.fa") + "\n" + read("demogenea_locus.fa"),
+    }),
+    expect: (r) => {
+      if (r.pairs.length < 2) return "batch did not design pairs across loci";
+      if (!r.idt_plate?.includes("Well Position")) return "no IDT 96-well plate export";
+      return null;
+    },
+  },
+  {
     name: "design",
     payload: () => ({
       mode: "design", preset: "default", overrides: { max_pairs: "2" },

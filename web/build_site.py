@@ -41,6 +41,8 @@ BUNDLED = (
     "demogeneb_locus.fa",
     "demogenea_transcript.fa",
     "demogeneb_transcript.fa",
+    "strain_variants.vcf",
+    "reporter_cassette.fa",
 )
 
 NOJEKYLL_NOTE = (
@@ -87,6 +89,8 @@ def planned_files() -> dict[str, bytes]:
     wheel = wheel_path()
     return {
         "index.html": (WEB / "index.html").read_bytes(),
+        "worker.js": (WEB / "worker.js").read_bytes(),
+        "favicon.svg": (WEB / "favicon.svg").read_bytes(),
         "examples.js": render_examples_js().encode(),
         wheel.name: wheel.read_bytes(),
         ".nojekyll": NOJEKYLL_NOTE.encode(),

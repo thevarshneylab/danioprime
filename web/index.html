@@ -3,45 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>danioprime — zebrafish-aware primer design</title>
-<meta name="description" content="Zebrafish primer design in the browser: ohnolog discrimination, strain-variant masking, genotyping, qPCR and dCAPS. Nothing is uploaded.">
+<title>danioprime — zebrafish primer &amp; probe workbench</title>
+<meta name="description" content="Standalone zebrafish primer and probe workbench: GRCz12tu/GRCz13ab dual-strain proofing, ohnolog discrimination, CAPS/dCAPS/ARMS, HCR v3.0, multiplex CRISPR-STAT, and assembly migration.">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <style>
 :root {
-  --bg: #fbfaf8; --panel: #ffffff; --ink: #16181d; --ink-soft: #5b6470;
-  --line: #e3e0da; --line-soft: #efece7;
-  --accent: #1c6b58; --accent-soft: #e8f2ee;
-  --warn: #8a5a12; --warn-soft: #fdf3e0;
-  --bad: #a3242f; --bad-soft: #fbeced;
-  --good: #1c6b58;
+  --bg: #faf9f6; --panel: #ffffff; --panel-2: #f4f2ed; --ink: #15191e; --ink-soft: #59636e;
+  --line: #e2dfd9; --line-soft: #eeebe5;
+  --accent: #146b58; --accent-soft: #e6f3ef; --accent-mid: #2c8f78;
+  --blue: #1d5fa7; --blue-soft: #e8f1fb;
+  --purple: #6b3fa0; --purple-soft: #f2ebfa;
+  --warn: #8c560d; --warn-soft: #fef4e0;
+  --bad: #a82230; --bad-soft: #fcecee;
+  --good: #146b58;
   --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14161a; --panel: #1b1e24; --ink: #e8e6e1; --ink-soft: #9aa3ae;
-    --line: #2d323a; --line-soft: #242830;
-    --accent: #5bbfa3; --accent-soft: #16302a;
-    --warn: #e0ae5e; --warn-soft: #302612;
-    --bad: #e8808a; --bad-soft: #321a1d; --good: #5bbfa3;
+    --bg: #121519; --panel: #191d23; --panel-2: #21262e; --ink: #e8e9ec; --ink-soft: #9aa4b0;
+    --line: #2c333d; --line-soft: #232830;
+    --accent: #4ec7a8; --accent-soft: #15312a; --accent-mid: #3ea88d;
+    --blue: #6aa9f2; --blue-soft: #16263a;
+    --purple: #b88cf0; --purple-soft: #271b38;
+    --warn: #e5b25d; --warn-soft: #312611;
+    --bad: #ef7e88; --bad-soft: #34181c; --good: #4ec7a8;
   }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
-  font: 15px/1.55 var(--sans);
+  font: 14.5px/1.55 var(--sans); overflow-x: clip;
 }
 a { color: var(--accent); }
 header {
   border-bottom: 1px solid var(--line); background: var(--panel);
-  padding: 14px 20px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap;
+  padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
 }
-header h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
+.brand { display: flex; align-items: center; gap: 9px; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+header h1 { font-size: 17px; margin: 0; letter-spacing: -0.015em; }
 header h1 span { color: var(--accent); }
-header .tag { color: var(--ink-soft); font-size: 13px; flex: 1; min-width: 240px; }
-header .meta { font-size: 12px; color: var(--ink-soft); font-family: var(--mono); }
+header .tag { color: var(--ink-soft); font-size: 12.5px; flex: 1; min-width: 0; }
+header .meta {
+  font-size: 11.5px; color: var(--ink-soft); font-family: var(--mono);
+  background: var(--panel-2); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
 #boot {
-  padding: 10px 20px; font-size: 13px; border-bottom: 1px solid var(--line);
+  padding: 9px 16px; font-size: 12.5px; border-bottom: 1px solid var(--line);
   background: var(--accent-soft); color: var(--ink); display: flex; gap: 10px; align-items: center;
 }
 #boot.hidden { display: none; }
@@ -50,288 +61,676 @@ header .meta { font-size: 12px; color: var(--ink-soft); font-family: var(--mono)
   border-radius: 50%; animation: spin .8s linear infinite; flex: none;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-#boot.err { background: var(--bad-soft); }
+#boot.err { background: var(--bad-soft); color: var(--bad); }
 #boot.err .spin { display: none; }
-main { display: grid; grid-template-columns: minmax(340px, 400px) 1fr; gap: 0; align-items: start; }
-@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-#controls { border-right: 1px solid var(--line); padding: 0 0 40px; background: var(--panel); min-height: 60vh; }
-@media (max-width: 900px) { #controls { border-right: none; border-bottom: 1px solid var(--line); } }
-#results { padding: 18px 20px 60px; min-width: 0; }
-nav.modes { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; }
+
+main { display: grid; grid-template-columns: minmax(350px, 430px) minmax(0, 1fr); gap: 0; align-items: start; }
+main > * { min-width: 0; max-width: 100%; }
+@media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); } }
+#controls { border-right: 1px solid var(--line); padding: 0 0 36px; background: var(--panel); min-height: 70vh; min-width: 0; }
+@media (max-width: 960px) { #controls { border-right: none; border-bottom: 1px solid var(--line); min-height: auto; } }
+#results { padding: 16px 20px 64px; min-width: 0; }
+@media (max-width: 520px) { #results { padding: 14px 12px 48px; } .pane { padding: 12px; } }
+
+/* Live zebrafish genome fetch bar */
+.fetchbar { border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.fetchbar summary {
+  padding: 9px 16px; font-size: 12px; font-weight: 600; cursor: pointer;
+  color: var(--ink); display: flex; align-items: center; gap: 8px; list-style: none;
+}
+.fetchbar summary::-webkit-details-marker { display: none; }
+.fetchbar summary .pill {
+  font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.fetchbar .fetchbody { padding: 4px 16px 13px; border-top: 1px solid var(--line-soft); }
+.fetchbar .fetchrow { display: flex; gap: 6px; margin-top: 6px; }
+.fetchbar .fetchrow input { flex: 1; min-width: 0; }
+.fetchbar .fetchbtn {
+  padding: 6px 12px; border: 0; border-radius: 5px; background: var(--accent);
+  color: #fff; font: 600 12px var(--sans); cursor: pointer; white-space: nowrap;
+}
+.fetchbar .fetchbtn:disabled { opacity: .5; cursor: not-allowed; }
+.fetchwarn {
+  margin-top: 8px; padding: 8px 10px; border-radius: 5px; font-size: 12px;
+  background: var(--bad-soft); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent);
+}
+.fetchstatus { margin-top: 6px; font-size: 11.5px; color: var(--ink-soft); }
+.fetchstatus.ok { color: var(--good); }
+.fetchstatus.bad { color: var(--bad); }
+
+/* Tab navigation — scrollable without clipping on narrow viewports */
+nav.modes {
+  display: flex; flex-wrap: nowrap; border-bottom: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: thin; padding: 0 6px; gap: 2px;
+  background: var(--panel);
+}
 nav.modes button {
-  flex: 1; border: 0; border-bottom: 2px solid transparent; background: none;
-  padding: 11px 6px; font: 600 13px var(--sans); color: var(--ink-soft);
+  flex: 0 0 auto; border: 0; border-bottom: 2px solid transparent; background: none;
+  padding: 10px 9px; font: 600 12.5px var(--sans); color: var(--ink-soft);
   cursor: pointer; white-space: nowrap;
 }
 nav.modes button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 nav.modes button:hover:not([aria-selected="true"]) { color: var(--ink); }
-.pane { padding: 16px 18px; }
+
+/* Sub-mode segmented switcher (e.g. CAPS/dCAPS vs ARMS; Riboprobe vs HCR v3.0) */
+.subtabs {
+  display: flex; gap: 4px; background: var(--panel-2); padding: 3px;
+  border-radius: 7px; margin: 0 0 12px; border: 1px solid var(--line-soft);
+}
+.subtabs button {
+  flex: 1; border: 0; background: transparent; color: var(--ink-soft);
+  padding: 6px 8px; border-radius: 5px; font: 600 12px var(--sans); cursor: pointer;
+}
+.subtabs button[aria-pressed="true"] {
+  background: var(--panel); color: var(--accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+
+.pane { padding: 14px 16px; }
 .pane[hidden] { display: none; }
-.mode-note { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 14px; }
-label { display: block; font-size: 12px; font-weight: 600; margin: 14px 0 4px; letter-spacing: .01em; }
+.subpane[hidden] { display: none; }
+.mode-note { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 12px; }
+label { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 4px; letter-spacing: .01em; }
 label:first-of-type { margin-top: 0; }
 label .hint { font-weight: 400; color: var(--ink-soft); text-transform: none; letter-spacing: 0; }
 input[type=text], input[type=number], textarea, select {
-  width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 5px;
-  background: var(--bg); color: var(--ink); font: 13px var(--sans);
+  width: 100%; padding: 6.5px 9px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--bg); color: var(--ink); font: 12.5px var(--sans);
 }
-textarea { font-family: var(--mono); font-size: 12px; resize: vertical; line-height: 1.45; }
+textarea { font-family: var(--mono); font-size: 11.5px; resize: vertical; line-height: 1.45; }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .row { display: flex; gap: 8px; }
 .row > * { flex: 1; min-width: 0; }
-.check { display: flex; gap: 7px; align-items: flex-start; font-size: 12.5px; font-weight: 400; margin: 9px 0 0; }
+.check { display: flex; gap: 7px; align-items: flex-start; font-size: 12px; font-weight: 400; margin: 8px 0 0; }
 .check input { width: auto; margin: 2px 0 0; flex: none; }
-.filerow { display: flex; gap: 8px; align-items: center; margin-top: 5px; font-size: 12px; }
-.filerow input[type=file] { font-size: 11px; color: var(--ink-soft); }
+.filerow { display: flex; gap: 8px; align-items: center; margin-top: 5px; font-size: 11.5px; flex-wrap: wrap; }
+.filerow input[type=file] { font-size: 11px; color: var(--ink-soft); max-width: 210px; }
+.runrow { display: flex; gap: 8px; margin-top: 16px; }
 button.go {
-  width: 100%; margin-top: 18px; padding: 10px; border: 0; border-radius: 6px;
-  background: var(--accent); color: #fff; font: 600 14px var(--sans); cursor: pointer;
+  flex: 1; padding: 9.5px 12px; border: 0; border-radius: 6px;
+  background: var(--accent); color: #fff; font: 600 13.5px var(--sans); cursor: pointer;
 }
 button.go:disabled { opacity: .45; cursor: not-allowed; }
-button.go:hover:not(:disabled) { filter: brightness(1.08); }
+button.go:hover:not(:disabled) { filter: brightness(1.07); }
+button.cancel {
+  padding: 9px 12px; border: 1px solid var(--bad); border-radius: 6px;
+  background: var(--bad-soft); color: var(--bad); font: 600 12.5px var(--sans); cursor: pointer;
+}
 button.link {
-  border: 0; background: none; color: var(--accent); font: 12px var(--sans);
+  border: 0; background: none; color: var(--accent); font: 600 11.5px var(--sans);
   cursor: pointer; padding: 0; text-decoration: underline;
 }
-details.adv { margin-top: 16px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
-details.adv summary { font-size: 12px; font-weight: 600; cursor: pointer; color: var(--ink-soft); }
+details.adv { margin-top: 12px; border-top: 1px solid var(--line-soft); padding-top: 9px; }
+details.adv summary {
+  font-size: 12px; font-weight: 600; cursor: pointer; color: var(--ink-soft);
+  display: flex; align-items: center; gap: 6px;
+}
 details.adv[open] summary { margin-bottom: 8px; color: var(--ink); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
-.grid2 label { margin: 6px 0 2px; }
-.empty { color: var(--ink-soft); font-size: 14px; max-width: 58ch; }
-.empty h2 { font-size: 15px; color: var(--ink); margin: 0 0 8px; }
+.badge-count {
+  font-size: 10.5px; padding: 0 6px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700;
+}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.grid2 label { margin: 5px 0 2px; }
+
+/* Results area */
+.empty { color: var(--ink-soft); font-size: 13.5px; max-width: 66ch; }
+.empty h2 { font-size: 16px; color: var(--ink); margin: 0 0 8px; }
 .empty ul { padding-left: 18px; }
-.empty li { margin: 5px 0; }
-.msg { padding: 11px 13px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; white-space: pre-wrap; }
+.empty li { margin: 4px 0; }
+.feature-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px; margin: 14px 0 18px;
+}
+.feature-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 10px 12px;
+}
+.feature-card strong { display: block; font-size: 12.5px; color: var(--ink); margin-bottom: 3px; }
+.feature-card span { font-size: 12px; color: var(--ink-soft); }
+
+.actionbar {
+  position: sticky; top: 0; z-index: 5; background: var(--bg);
+  padding: 6px 0 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line);
+  display: flex; gap: 7px; flex-wrap: wrap; align-items: center;
+}
+.actionbar button {
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 5px; padding: 5.5px 10px; font: 600 12px var(--sans); cursor: pointer;
+}
+.actionbar button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.actionbar button:hover { border-color: var(--accent); color: var(--accent); }
+.actionbar button.primary:hover { color: #fff; filter: brightness(1.08); }
+.actionbar .stats { margin-left: auto; font-size: 11.5px; color: var(--ink-soft); font-family: var(--mono); }
+
+.msg { padding: 10px 12px; border-radius: 6px; font-size: 12.5px; margin-bottom: 12px; white-space: pre-wrap; }
 .msg.bad { background: var(--bad-soft); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
 .msg.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); }
-h2.sec { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); margin: 22px 0 9px; font-weight: 700; }
+.msg.good { background: var(--accent-soft); color: var(--good); border: 1px solid color-mix(in srgb, var(--good) 30%, transparent); }
+.msg.info { background: var(--blue-soft); color: var(--blue); border: 1px solid color-mix(in srgb, var(--blue) 28%, transparent); }
+
+/* Visual panels (SVG locus map + virtual gel / capillary) */
+.vizgrid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
+.vizbox {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 11px 14px; overflow-x: auto;
+}
+.vizbox .vizhead {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  margin-bottom: 6px; flex-wrap: wrap;
+}
+.vizbox h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); }
+.vizlegend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--ink-soft); }
+.vizlegend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.vizbox svg { display: block; width: 100%; height: auto; }
+
+.setupbox {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 7px;
+  padding: 9px 13px; margin-bottom: 14px; font-size: 12.5px;
+  display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+}
+.setupbox .ta { font-family: var(--mono); font-size: 12px; background: var(--panel-2); padding: 2px 7px; border-radius: 4px; }
+
+h2.sec { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); margin: 20px 0 8px; font-weight: 700; }
 h2.sec:first-child { margin-top: 0; }
-.cards { display: flex; flex-direction: column; gap: 11px; }
-.card { border: 1px solid var(--line); border-radius: 7px; background: var(--panel); overflow: hidden; }
-.card > .top { display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
-.card .nm { font: 600 13px var(--mono); }
-.card .sz { font-size: 12.5px; color: var(--ink-soft); }
-.card .flag { font-size: 11px; padding: 1px 7px; border-radius: 20px; font-weight: 600; }
+.cards { display: flex; flex-direction: column; gap: 10px; }
+.card {
+  border: 1px solid var(--line); border-radius: 7px; background: var(--panel); overflow: hidden;
+  transition: border-color .15s ease;
+}
+.card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.card > .top {
+  display: flex; gap: 8px; align-items: center; padding: 8px 12px;
+  border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; cursor: pointer;
+}
+.card .nm { font: 700 12.5px var(--mono); }
+.card .sz { font-size: 12px; color: var(--ink-soft); }
+.card .flag { font-size: 10.5px; padding: 1px 7px; border-radius: 20px; font-weight: 600; }
 .flag.ok { background: var(--accent-soft); color: var(--good); }
 .flag.no { background: var(--bad-soft); color: var(--bad); }
-.flag.neutral { background: var(--line-soft); color: var(--ink-soft); }
-.card .body { padding: 4px 12px 11px; }
-.oligo { display: grid; grid-template-columns: 18px 1fr auto; gap: 9px; align-items: baseline; padding: 6px 0; border-bottom: 1px dotted var(--line-soft); }
+.flag.warn { background: var(--warn-soft); color: var(--warn); }
+.flag.neutral { background: var(--panel-2); color: var(--ink-soft); }
+.copymini {
+  border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+  border-radius: 4px; padding: 2px 8px; font: 600 11px var(--sans); cursor: pointer;
+}
+.copymini:hover { border-color: var(--accent); color: var(--accent); }
+.card .body { padding: 4px 12px 10px; }
+.oligo { display: grid; grid-template-columns: 18px 1fr auto; gap: 9px; align-items: baseline; padding: 5.5px 0; border-bottom: 1px dotted var(--line-soft); }
 .oligo:last-of-type { border-bottom: 0; }
 .oligo .dir { font: 700 11px var(--mono); color: var(--accent); }
-.oligo .seq { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
-.oligo .num { font-size: 11.5px; color: var(--ink-soft); font-family: var(--mono); white-space: nowrap; text-align: right; }
-/* A 5' tail: lower case in the sequence, and the same colour on the sequence
-   and on the tail's name, which is what ties the two together. The two hexes
-   come from the Python palette so a tail is the same colour here as it is in
-   the terminal; --tc is for a light background, --tcd for a dark one. */
+.oligo .seq { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.oligo .num { font-size: 11px; color: var(--ink-soft); font-family: var(--mono); white-space: nowrap; text-align: right; }
 .oligo .seq .tail, .oligo .num .tailname { color: var(--tc); font-weight: 600; }
 @media (prefers-color-scheme: dark) {
   .oligo .seq .tail, .oligo .num .tailname { color: var(--tcd); }
 }
 .tailhint { font-size: 12px; color: var(--ink-soft); margin: -4px 0 9px; }
-.snippet { font-family: var(--mono); font-size: 12px; background: var(--panel-2, rgba(127,127,127,.12));
-  padding: 8px 10px; border-radius: 6px; overflow-x: auto; margin: 6px 0 10px; }
-.card .notes { margin: 8px 0 0; padding-left: 16px; font-size: 12px; color: var(--ink-soft); }
+.snippet {
+  font-family: var(--mono); font-size: 11.5px; background: var(--panel-2);
+  padding: 8px 10px; border-radius: 6px; overflow-x: auto; margin: 6px 0 10px;
+}
+.card .notes { margin: 7px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--ink-soft); }
 .card .notes li { margin: 2px 0; }
-.terms { margin-top: 8px; font-size: 11.5px; }
+.terms { margin-top: 7px; font-size: 11.5px; }
 .terms summary { cursor: pointer; color: var(--ink-soft); }
-.terms table { margin-top: 5px; font-family: var(--mono); font-size: 11.5px; }
-table.data { border-collapse: collapse; width: 100%; font-size: 12.5px; }
-table.data th, table.data td { text-align: left; padding: 5px 9px 5px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
-table.data th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
+.terms table { margin-top: 5px; font-family: var(--mono); font-size: 11px; }
+table.data { border-collapse: collapse; width: 100%; font-size: 12px; }
+table.data th, table.data td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+table.data th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); white-space: nowrap; }
 table.data td.mono, table.data td:nth-child(n+2):not(.txt) { font-family: var(--mono); }
 .wrap { overflow-x: auto; }
 pre.report {
   background: var(--panel); border: 1px solid var(--line); border-radius: 7px;
-  padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 11.5px; line-height: 1.5;
+  padding: 11px; overflow-x: auto; font-family: var(--mono); font-size: 11px; line-height: 1.5;
   white-space: pre; margin: 0;
 }
-.dl { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.dl button {
-  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-  border-radius: 5px; padding: 6px 11px; font: 12px var(--sans); cursor: pointer;
-}
-.dl button:hover { border-color: var(--accent); color: var(--accent); }
-footer { border-top: 1px solid var(--line); padding: 16px 20px 40px; color: var(--ink-soft); font-size: 12.5px; }
-footer p { margin: 5px 0; max-width: 80ch; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+footer { border-top: 1px solid var(--line); padding: 16px 20px 36px; color: var(--ink-soft); font-size: 12px; }
+footer p { margin: 5px 0; max-width: 84ch; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>danio<span>prime</span></h1>
-  <div class="tag">Zebrafish-aware primer design — ohnolog discrimination, strain-variant masking, assay geometry.</div>
-  <div class="meta" id="ver">—</div>
-  <a href="https://github.com/thevarshneylab/danioprime" style="font-size:12.5px">source</a>
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="var(--accent)"/>
+      <path d="M14 22c9 0 11 20 20 20s11-20 18-20" fill="none" stroke="#eef7f4" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M14 42c9 0 11-20 20-20s11 20 18 20" fill="none" stroke="#85dec3" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="24" cy="32" r="3.2" fill="#f7c96d"/>
+      <circle cx="42" cy="32" r="3.2" fill="#f7c96d"/>
+    </svg>
+    <h1>danio<span>prime</span></h1>
+  </div>
+  <div class="tag">Standalone zebrafish primer &amp; probe workbench — GRCz12tu/GRCz13ab dual-strain proofing, ohnolog discrimination, CAPS/dCAPS/ARMS, HCR v3.0 &amp; multiplex CRISPR-STAT.</div>
+  <div class="meta" id="ver">booting…</div>
+  <a href="https://github.com/thevarshneylab/danioprime" style="font-size:12px">source</a>
 </header>
 
-<div id="boot"><span class="spin"></span><span id="bootmsg">Starting Python…</span></div>
+<div id="boot"><span class="spin"></span><span id="bootmsg">Starting runtime…</span></div>
 
 <main>
   <div id="controls">
+    <details class="fetchbar" id="fetchbar">
+      <summary>
+        <span>Fetch live zebrafish locus / transcript</span>
+        <span class="pill">GRCz12tu · GRCz13ab · danRer11</span>
+      </summary>
+      <div class="fetchbody">
+        <div class="row">
+          <div style="flex:1.4">
+            <label for="f-asm" style="margin-top:4px">Assembly</label>
+            <select id="f-asm">
+              <option value="GRCz12tu" selected>GRCz12tu (TU · current ZFIN T2T)</option>
+              <option value="GRCz13ab">GRCz13ab (AB · T2T reference)</option>
+              <option value="danRer11">danRer11 / GRCz11 (legacy)</option>
+              <option value="GRCz12ab">GRCz12ab (deprecated — chr4/19 swap)</option>
+            </select>
+          </div>
+          <div style="flex:0.8">
+            <label for="f-flank" style="margin-top:4px">Flank (bp)</label>
+            <input type="number" id="f-flank" value="1000" min="0" max="10000">
+          </div>
+        </div>
+        <div class="fetchrow">
+          <input type="text" id="f-query" placeholder="myo7aa or chr18:3405001-3406000" spellcheck="false">
+          <button class="fetchbtn" id="f-go" type="button">Fetch</button>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <div class="check"><input type="checkbox" id="f-tx"><label for="f-tx" style="margin:0;font-weight:400">Spliced cDNA transcript</label></div>
+          <div class="check"><input type="checkbox" id="f-dual"><label for="f-dual" style="margin:0;font-weight:400">Dual-Strain TU×AB</label></div>
+        </div>
+        <div class="fetchwarn" id="f-warn" hidden></div>
+        <div class="fetchstatus" id="f-status">Loads fetched FASTA directly into the active tab (repeat soft-masking preserved).</div>
+      </div>
+    </details>
+
     <nav class="modes" role="tablist" id="tabs"></nav>
 
+    <!-- 1. GENOTYPE -->
     <section class="pane" id="pane-genotype" role="tabpanel">
-      <p class="mode-note">Primers that bracket the region you edited, discriminated against the ohnolog. There is no cut-site input on purpose: a repaired lesion is not confined to the predicted cut, so primers placed a fixed distance from it can sit inside a larger deletion and simply fail to amplify the mutant allele &mdash; which reads as wild type.</p>
-      <label for="g-template">Locus sequence <span class="hint">— FASTA or raw bases</span></label>
-      <textarea id="g-template" rows="5" placeholder=">demogenea_locus&#10;ACGT…"></textarea>
+      <p class="mode-note">Bracket an edited CRISPR locus while avoiding repeats, strain variants, and ohnologs. Choose gel, fluorescent CRISPR-STAT (+25 bp shift), Sanger/EditR, Illumina Nextera, or Nanopore barcoding presets.</p>
+      <label for="g-template">Locus sequence <span class="hint">— FASTA or raw bases (lower-case repeats masked by default)</span></label>
+      <textarea id="g-template" rows="4" placeholder=">demogenea_locus&#10;ACGT…"></textarea>
       <div class="filerow"><input type="file" id="g-file" accept=".fa,.fasta,.fna,.txt,.seq"><button class="link" data-demo="genotype">load example</button></div>
 
-      <label for="g-avoid">Avoid-panel <span class="hint">— the ohnolog, a family member, a transgene</span></label>
+      <label for="g-avoid">Avoid-panel <span class="hint">— ohnolog, gene family member, or transgene</span></label>
       <textarea id="g-avoid" rows="3" placeholder=">demogeneb_locus&#10;ACGT…"></textarea>
       <div class="filerow"><input type="file" id="g-avoidfile" accept=".fa,.fasta,.fna,.txt,.seq"></div>
 
-      <label for="g-targets">Region to interrogate <span class="hint">— e.g. the exon you disrupted, 591-767. The amplicon must span it and no primer may sit in it. Leave empty to design across the whole template</span></label>
-      <input type="text" id="g-targets" placeholder="591-767" spellcheck="false">
+      <label for="g-targets">Region to interrogate <span class="hint">— e.g. 591-767. Amplicon spans it; primers stay outside</span></label>
+      <input type="text" id="g-targets" placeholder="1700-1800" spellcheck="false">
 
-      <div class="row" style="margin-top:12px">
-        <div><label for="g-preset">Preset</label><select id="g-preset" data-preset></select></div>
-        <div><label for="g-tails">5′ tails</label><select id="g-tails" data-tails></select></div>
+      <label for="g-preset">Preset</label>
+      <select id="g-preset" data-preset data-default="genotyping-gel"></select>
+
+      <label for="g-tails">5′ tails / sequencing adapters</label>
+      <select id="g-tails" data-tails></select>
+
+      <div class="runrow">
+        <button class="go" data-run="genotype">Design genotyping primers</button>
       </div>
-      <button class="go" data-run="genotype">Design genotyping primers</button>
     </section>
 
+    <!-- 2. POINT EDIT (CAPS/dCAPS + Tetra-Primer ARMS-PCR) -->
+    <section class="pane" id="pane-point" role="tabpanel" hidden>
+      <div class="subtabs" role="group" aria-label="Point mutation assay">
+        <button type="button" data-sub="dcaps" aria-pressed="true">CAPS / dCAPS (enzyme)</button>
+        <button type="button" data-sub="arms" aria-pressed="false">Tetra-Primer ARMS (no enzyme)</button>
+      </div>
+
+      <div class="subpane" id="sub-dcaps">
+        <p class="mode-note">Checks for <strong>0-mismatch natural CAPS/RFLP</strong> sites first (clean balanced bands), then designs mismatch-Tm-calibrated dCAPS primers with base-editor bystander warnings.</p>
+        <label for="d-template">Locus sequence</label>
+        <textarea id="d-template" rows="4" placeholder=">locus&#10;ACGT…"></textarea>
+        <div class="filerow"><input type="file" id="d-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="dcaps">load example</button></div>
+
+        <label for="d-avoid">Avoid-panel <span class="hint">— optional ohnolog</span></label>
+        <textarea id="d-avoid" rows="2" placeholder=">ohnolog&#10;ACGT…"></textarea>
+
+        <div class="row">
+          <div><label for="d-pos">Variant position <span class="hint">1-based</span></label><input type="number" id="d-pos" min="1" placeholder="1768"></div>
+          <div><label for="d-base">Variant base</label><select id="d-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div><label for="d-allele">dCAPS cuts</label><select id="d-allele"><option value="variant">variant allele</option><option value="reference">reference allele</option></select></div>
+          <div><label for="d-mm">Max mismatches</label><input type="number" id="d-mm" value="2" min="1" max="4"></div>
+        </div>
+        <label for="d-bystanders">Base-editor bystander positions <span class="hint">— optional 1-based list, e.g. 1766, 1770</span></label>
+        <input type="text" id="d-bystanders" placeholder="" spellcheck="false">
+        <label for="d-preset">Preset</label>
+        <select id="d-preset" data-preset data-default="genotyping-gel"></select>
+        <div class="runrow">
+          <button class="go" data-run="dcaps">Find CAPS &amp; dCAPS assays</button>
+        </div>
+      </div>
+
+      <div class="subpane" id="sub-arms" hidden>
+        <p class="mode-note">Single-tube 4-primer <strong>Tetra-Primer ARMS-PCR</strong> (Ye et al.): genotypes a SNP on a regular 2% agarose gel with <strong>zero restriction enzymes</strong>, checking all 6 primer-dimers and mismatch Tm.</p>
+        <label for="a-template">Locus sequence</label>
+        <textarea id="a-template" rows="4" placeholder=">locus&#10;ACGT…"></textarea>
+        <div class="filerow"><input type="file" id="a-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="arms">load example</button></div>
+
+        <label for="a-avoid">Avoid-panel <span class="hint">— optional ohnolog</span></label>
+        <textarea id="a-avoid" rows="2" placeholder=">ohnolog&#10;ACGT…"></textarea>
+
+        <div class="row">
+          <div><label for="a-pos">Variant position <span class="hint">1-based</span></label><input type="number" id="a-pos" min="1" placeholder="1768"></div>
+          <div><label for="a-base">Variant base</label><select id="a-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div><label for="a-diff">Min band diff (bp)</label><input type="number" id="a-diff" value="50" min="25" max="200"></div>
+          <div><label for="a-max">Max assays</label><input type="number" id="a-max" value="5" min="1" max="15"></div>
+        </div>
+        <label for="a-preset">Preset</label>
+        <select id="a-preset" data-preset data-default="genotyping-gel"></select>
+        <div class="runrow">
+          <button class="go" data-run="arms">Design ARMS-PCR assays</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. qPCR -->
     <section class="pane" id="pane-qpcr" role="tabpanel" hidden>
-      <p class="mode-note">RT-qPCR across an exon junction, so the assay cannot read genomic DNA — and, with an avoid-panel, cannot measure the ohnolog as well.</p>
+      <p class="mode-note">RT-qPCR across an exon junction to block genomic-DNA amplification and ohnolog cross-talk. Auto-reads <code>junctions=</code> headers from fetched transcripts.</p>
       <label for="q-template">Spliced transcript <span class="hint">— cDNA, FASTA or raw</span></label>
-      <textarea id="q-template" rows="5" placeholder=">demogenea-201&#10;ACGT…"></textarea>
+      <textarea id="q-template" rows="4" placeholder=">demogenea-201&#10;ACGT…"></textarea>
       <div class="filerow"><input type="file" id="q-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="qpcr">load example</button></div>
 
       <label for="q-avoid">Avoid-panel <span class="hint">— the ohnolog <em>transcript</em></span></label>
       <textarea id="q-avoid" rows="3" placeholder=">demogeneb-201&#10;ACGT…"></textarea>
 
-      <label for="q-junctions">Exon-junction offsets <span class="hint">— positions in the transcript, comma separated</span></label>
+      <label for="q-junctions">Exon-junction offsets <span class="hint">— comma-separated positions in transcript (optional if in header)</span></label>
       <input type="text" id="q-junctions" placeholder="210, 540" spellcheck="false">
 
       <details class="adv"><summary>…or paste a GTF instead</summary>
         <label for="q-gtf">GTF / GFF3 exon lines</label>
-        <textarea id="q-gtf" rows="4" placeholder="chr5&#9;.&#9;exon&#9;1001&#9;1200&#9;.&#9;+&#9;.&#9;transcript_id &quot;x&quot;;"></textarea>
+        <textarea id="q-gtf" rows="3" placeholder="chr5&#9;.&#9;exon&#9;1001&#9;1200&#9;.&#9;+&#9;.&#9;transcript_id &quot;x&quot;;"></textarea>
         <label for="q-txid">Transcript or gene to use</label>
         <input type="text" id="q-txid" placeholder="demogenea" spellcheck="false">
       </details>
 
-      <div class="check"><input type="checkbox" id="q-span" checked><label for="q-span" style="margin:0;font-weight:400">Require a junction-spanning primer <span class="hint">(the strongest gDNA protection)</span></label></div>
-      <div class="row" style="margin-top:12px">
+      <div class="check"><input type="checkbox" id="q-span" checked><label for="q-span" style="margin:0;font-weight:400">Require a junction-spanning primer <span class="hint">(strongest gDNA protection)</span></label></div>
+      <div class="row" style="margin-top:8px">
         <div><label for="q-preset">Preset</label><select id="q-preset" data-preset data-default="qpcr"></select></div>
         <div><label for="q-flank">Junction flank</label><input type="number" id="q-flank" value="60" min="10"></div>
       </div>
-      <button class="go" data-run="qpcr">Design qPCR primers</button>
+      <div class="runrow">
+        <button class="go" data-run="qpcr">Design qPCR primers</button>
+      </div>
     </section>
 
-    <section class="pane" id="pane-dcaps" role="tabpanel" hidden>
-      <p class="mode-note">For a variant too small to size on a gel: engineered mismatches create a restriction site in one allele only.</p>
-      <label for="d-template">Locus sequence</label>
-      <textarea id="d-template" rows="5" placeholder=">locus&#10;ACGT…"></textarea>
-      <div class="filerow"><input type="file" id="d-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="dcaps">load example</button></div>
+    <!-- 4. IN SITU & HCR v3.0 -->
+    <section class="pane" id="pane-probes" role="tabpanel" hidden>
+      <div class="subtabs" role="group" aria-label="In situ probe mode">
+        <button type="button" data-sub="insitu" aria-pressed="true">Riboprobe (T7/T3/SP6)</button>
+        <button type="button" data-sub="hcr" aria-pressed="false">HCR v3.0 Split-Initiator</button>
+      </div>
+
+      <div class="subpane" id="sub-insitu">
+        <p class="mode-note">Riboprobe template with RNA-polymerase promoter(s) and <em>whole-amplicon</em> ohnolog cross-hybridisation screening.</p>
+        <label for="i-template">Transcript or cDNA</label>
+        <textarea id="i-template" rows="4" placeholder="&gt;demogenea-201&#10;ACGT…"></textarea>
+        <div class="filerow"><input type="file" id="i-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="insitu">load example</button></div>
+
+        <label for="i-avoid">Avoid-panel <span class="hint">— ohnolog transcript</span></label>
+        <textarea id="i-avoid" rows="3" placeholder="&gt;demogeneb-201&#10;ACGT…"></textarea>
+        <div class="filerow"><input type="file" id="i-avoidfile" accept=".fa,.fasta,.txt"></div>
+
+        <label for="i-scheme">Promoter arrangement</label>
+        <select id="i-scheme" data-riboprobe></select>
+        <p class="mode-note" style="margin:5px 0 0" id="i-scheme-note"></p>
+        <div class="check"><input type="checkbox" id="i-nosense"><label for="i-nosense" style="margin:0;font-weight:400">Skip sense control primer set</label></div>
+
+        <label for="i-targets">Confine probe to <span class="hint">— e.g. 1-400 (divergent 3′ UTR)</span></label>
+        <input type="text" id="i-targets" placeholder="" spellcheck="false">
+
+        <div class="row" style="margin-top:8px">
+          <div><label for="i-xid">Cross-hyb id %</label><input type="number" id="i-xid" value="85" min="50" max="100"></div>
+          <div><label for="i-xlen">Min block (nt)</label><input type="number" id="i-xlen" value="100" min="20"></div>
+        </div>
+        <label for="i-preset">Preset</label>
+        <select id="i-preset" data-preset data-default="insitu-probe"></select>
+        <div class="runrow">
+          <button class="go" data-run="insitu">Design riboprobe template</button>
+        </div>
+      </div>
+
+      <div class="subpane" id="sub-hcr" hidden>
+        <p class="mode-note">Ohnolog-proof <strong>HCR v3.0</strong> split-initiator probe pool (Choi et al. 2018 B1–B5): tiles 52-nt pairs along sense mRNA, rejects paralog cross-hyb halves, and exports a ready-to-order IDT oPool TSV.</p>
+        <label for="h-template">Sense mRNA / cDNA transcript</label>
+        <textarea id="h-template" rows="4" placeholder="&gt;demogenea-201&#10;ACGT…"></textarea>
+        <div class="filerow"><input type="file" id="h-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="hcr">load example</button></div>
+
+        <label for="h-avoid">Avoid-panel <span class="hint">— ohnolog transcript (rejects shared 25-nt halves)</span></label>
+        <textarea id="h-avoid" rows="3" placeholder="&gt;demogeneb-201&#10;ACGT…"></textarea>
+
+        <div class="row">
+          <div>
+            <label for="h-amp">Amplifier</label>
+            <select id="h-amp"><option value="B1">B1</option><option value="B2">B2</option><option value="B3">B3</option><option value="B4">B4</option><option value="B5">B5</option></select>
+          </div>
+          <div><label for="h-max">Probe pairs</label><input type="number" id="h-max" value="20" min="1" max="50"></div>
+          <div><label for="h-pid">Max paralog %</label><input type="number" id="h-pid" value="76" min="50" max="96"></div>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div><label for="h-pool">oPool name <span class="hint">optional</span></label><input type="text" id="h-pool" placeholder="myo7aa_B1" spellcheck="false"></div>
+          <div><label for="h-targets">Restrict region</label><input type="text" id="h-targets" placeholder="" spellcheck="false"></div>
+        </div>
+        <div class="runrow">
+          <button class="go" data-run="hcr">Design HCR v3.0 oPool</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. KNOCK-IN JUNCTION -->
+    <section class="pane" id="pane-junction" role="tabpanel" hidden>
+      <p class="mode-note">Design 5′ and 3′ integration junction PCRs for CRISPR knock-ins (GeneWeld / MMEJ / HDR), keeping genomic primers outside homology arms so donor plasmid cannot give false positives.</p>
+      <label for="j-template">Genomic locus sequence</label>
+      <textarea id="j-template" rows="4" placeholder=">locus&#10;ACGT…"></textarea>
+      <div class="filerow"><input type="file" id="j-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="junction">load example</button></div>
+
+      <label for="j-cassette">Inserted donor cassette <span class="hint">— e.g. mScarlet / GFP / Gal4</span></label>
+      <textarea id="j-cassette" rows="3" placeholder=">cassette&#10;ACGT…"></textarea>
+      <div class="filerow"><input type="file" id="j-casfile" accept=".fa,.fasta,.txt"></div>
+
       <div class="row">
-        <div><label for="d-pos">Variant position <span class="hint">1-based</span></label><input type="number" id="d-pos" min="1" placeholder="1768"></div>
-        <div><label for="d-base">Variant base</label><select id="d-base"><option>A</option><option>C</option><option>G</option><option>T</option></select></div>
+        <div><label for="j-insert">Insertion pos <span class="hint">1-based</span></label><input type="number" id="j-insert" min="1" placeholder="1768"></div>
+        <div><label for="j-harm">Homology arm (bp)</label><input type="number" id="j-harm" value="48" min="0"></div>
       </div>
-      <div class="row" style="margin-top:8px">
-        <div><label for="d-allele">Create the site in</label><select id="d-allele"><option value="variant">the variant allele</option><option value="reference">the reference allele</option></select></div>
-        <div><label for="d-mm">Max introduced mismatches</label><input type="number" id="d-mm" value="2" min="1" max="4"></div>
+      <div class="row" style="margin-top:6px">
+        <div><label for="j-gflank">Genomic flank</label><input type="number" id="j-gflank" value="500" min="100"></div>
+        <div><label for="j-cdepth">Cassette depth</label><input type="number" id="j-cdepth" value="400" min="100"></div>
       </div>
-      <label for="d-preset">Preset</label><select id="d-preset" data-preset data-default="genotyping-gel"></select>
-      <button class="go" data-run="dcaps">Find dCAPS assays</button>
+      <label for="j-preset">Preset</label>
+      <select id="j-preset" data-preset data-default="genotyping-gel"></select>
+      <div class="runrow">
+        <button class="go" data-run="junction">Design 5′ &amp; 3′ junction PCRs</button>
+      </div>
     </section>
 
-    <section class="pane" id="pane-insitu" role="tabpanel" hidden>
-      <p class="mode-note">A riboprobe template with an RNA-polymerase promoter. Probe cross-hybridisation is checked across the <em>whole amplicon</em> — a pair whose primers discriminate the ohnolog can still yield a probe that stains both genes.</p>
-      <label for="i-template">Transcript or cDNA</label>
-      <textarea id="i-template" rows="5" placeholder="&gt;demogenea-201&#10;ACGT…"></textarea>
-      <div class="filerow"><input type="file" id="i-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="insitu">load example</button></div>
+    <!-- 6. MULTIPLEX FLUORESCENT CRISPR-STAT -->
+    <section class="pane" id="pane-multiplex" role="tabpanel" hidden>
+      <p class="mode-note">Design a single-tube, size-staggered <strong>Multiplex Fluorescent PCR / CRISPR-STAT</strong> panel for 2–6 loci: guarantees non-overlapping ±15 bp capillary peak windows (+25 bp M13F/pig-tail shift) and minimises cross-locus dimers.</p>
+      <label for="m-template">2–6 FASTA loci <span class="hint">— one <code>&gt;name</code> record per target</span></label>
+      <textarea id="m-template" rows="6" placeholder=">locus1&#10;ACGT…&#10;>locus2&#10;TGCA…"></textarea>
+      <div class="filerow"><input type="file" id="m-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="multiplex">load example (3 loci)</button></div>
 
-      <label for="i-avoid">Avoid-panel <span class="hint">— the ohnolog transcript; this is where it matters most</span></label>
-      <textarea id="i-avoid" rows="3" placeholder="&gt;demogeneb-201&#10;ACGT…"></textarea>
-      <div class="filerow"><input type="file" id="i-avoidfile" accept=".fa,.fasta,.txt"></div>
+      <label for="m-targets">Per-locus target intervals <span class="hint">— optional, one line per locus or <code>name:start-end</code></span></label>
+      <textarea id="m-targets" rows="2" placeholder="myo7aa:591-767&#10;demogenea_locus:1700-1800"></textarea>
 
-      <label for="i-scheme">Promoter arrangement</label>
-      <select id="i-scheme" data-riboprobe></select>
-      <p class="mode-note" style="margin:6px 0 0" id="i-scheme-note"></p>
-
-      <div class="check"><input type="checkbox" id="i-nosense"><label for="i-nosense" style="margin:0;font-weight:400">Skip the sense control primer set</label></div>
-
-      <label for="i-targets">Confine the probe to <span class="hint">e.g. 1-400 — useful for steering into a divergent 3′ UTR</span></label>
-      <input type="text" id="i-targets" placeholder="" spellcheck="false">
-
-      <div class="row" style="margin-top:12px">
-        <div><label for="i-preset">Preset</label><select id="i-preset" data-preset data-default="insitu-probe"></select></div>
-        <div><label for="i-xid">Cross-hyb identity %</label><input type="number" id="i-xid" value="85" min="50" max="100"></div>
+      <div class="row">
+        <div><label for="m-min">Min size</label><input type="number" id="m-min" value="90" min="60"></div>
+        <div><label for="m-max">Max size</label><input type="number" id="m-max" value="440" max="700"></div>
+        <div><label for="m-gap">Min peak gap</label><input type="number" id="m-gap" value="40" min="20"></div>
       </div>
-      <label for="i-xlen">Shortest shared block treated as a risk (nt)</label>
-      <input type="number" id="i-xlen" value="100" min="20">
-      <button class="go" data-run="insitu">Design probe template</button>
+      <label for="m-tails">5′ tail scheme</label>
+      <select id="m-tails" data-tails data-default="fluorescent"></select>
+      <label for="m-preset">Preset</label>
+      <select id="m-preset" data-preset data-default="genotyping-fluorescent"></select>
+      <div class="runrow">
+        <button class="go" data-run="multiplex">Design staggered multiplex</button>
+      </div>
     </section>
 
+    <!-- 7. MIGRATE (GRCz11 -> GRCz12tu / GRCz13ab) -->
+    <section class="pane" id="pane-migrate" role="tabpanel" hidden>
+      <p class="mode-note">Audit legacy <strong>GRCz11 (danRer11)</strong> lab primers against <strong>GRCz12tu / GRCz13ab</strong>: checks 3′-end extension, detects amplicon size shifts, flags repeats/SNPs/ohnologs, and auto-redesigns failed pairs.</p>
+      <label for="mi-primers">Existing primer pairs <span class="hint">— TSV/whitespace: <code>name  FWD  REV  [expected_bp]</code></span></label>
+      <textarea id="mi-primers" rows="4" placeholder="myo_ex1  CGCTACCGACTCAAGTAAAG  CTATCTGTATGCCGCGATG  260"></textarea>
+      <div class="filerow"><button class="link" data-demo="migrate">load example</button></div>
+
+      <label for="mi-template">Target assembly locus <span class="hint">— e.g. GRCz12tu FASTA</span></label>
+      <textarea id="mi-template" rows="4" placeholder=">GRCz12tu_locus&#10;ACGT…"></textarea>
+      <div class="filerow"><input type="file" id="mi-file" accept=".fa,.fasta,.txt"></div>
+
+      <label for="mi-old">Legacy assembly locus <span class="hint">— optional GRCz11 FASTA for exact Δbp</span></label>
+      <textarea id="mi-old" rows="2" placeholder=">danRer11_locus&#10;ACGT…"></textarea>
+
+      <label for="mi-avoid">Avoid-panel <span class="hint">— optional ohnolog</span></label>
+      <textarea id="mi-avoid" rows="2" placeholder=">ohnolog&#10;ACGT…"></textarea>
+
+      <div class="check"><input type="checkbox" id="mi-redesign" checked><label for="mi-redesign" style="margin:0;font-weight:400">Auto-suggest drop-in replacement for FAILed pairs</label></div>
+      <label for="mi-preset">Preset (for replacements)</label>
+      <select id="mi-preset" data-preset data-default="genotyping-gel"></select>
+      <div class="runrow">
+        <button class="go" data-run="migrate">Audit &amp; migrate primers</button>
+      </div>
+    </section>
+
+    <!-- 8. BATCH 96-WELL -->
+    <section class="pane" id="pane-batch" role="tabpanel" hidden>
+      <p class="mode-note">Paste up to 96 FASTA loci to design primers in one pass and export a ready-to-upload <strong>IDT 96-well Plate</strong> TSV (A1..H12, uppercase).</p>
+      <label for="b-template">Multi-FASTA loci <span class="hint">— up to 96 records</span></label>
+      <textarea id="b-template" rows="6" placeholder=">gene1&#10;ACGT…&#10;>gene2&#10;TGCA…"></textarea>
+      <div class="filerow"><input type="file" id="b-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="batch">load example (3 loci)</button></div>
+
+      <label for="b-avoid">Shared avoid-panel <span class="hint">— optional</span></label>
+      <textarea id="b-avoid" rows="2" placeholder=">paralog&#10;ACGT…"></textarea>
+
+      <div class="row">
+        <div><label for="b-n">Pairs per locus</label><input type="number" id="b-n" value="1" min="1" max="3"></div>
+        <div><label for="b-tails">5′ tails</label><select id="b-tails" data-tails></select></div>
+      </div>
+      <label for="b-preset">Preset</label>
+      <select id="b-preset" data-preset data-default="genotyping-gel"></select>
+      <div class="runrow">
+        <button class="go" data-run="batch">Design batch &amp; 96-well plate</button>
+      </div>
+    </section>
+
+    <!-- 9. DESIGN -->
     <section class="pane" id="pane-design" role="tabpanel" hidden>
       <p class="mode-note">General-purpose pair design on any template, with optional regions the amplicon must span or primers must avoid.</p>
       <label for="x-template">Template</label>
-      <textarea id="x-template" rows="6" placeholder=">template&#10;ACGT…"></textarea>
-      <div class="filerow"><input type="file" id="x-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="design">load example</button></div>
+      <textarea id="x-template" rows="5" placeholder=">template&#10;ACGT…"></textarea>
+      <div class="filerow"><input type="file" id="x-file" accept=".fa,.fasta,.txt"><button class="link" data-demo="design">load example (real myo7aa)</button></div>
+
       <label for="x-avoid">Avoid-panel</label>
-      <textarea id="x-avoid" rows="3" placeholder=">paralog&#10;ACGT…"></textarea>
+      <textarea id="x-avoid" rows="2" placeholder=">paralog&#10;ACGT…"></textarea>
+
       <div class="row">
-        <div><label for="x-targets">Must span <span class="hint">e.g. 700-760</span></label><input type="text" id="x-targets" placeholder="700-760" spellcheck="false"></div>
-        <div><label for="x-excludes">Must avoid</label><input type="text" id="x-excludes" placeholder="1-500" spellcheck="false"></div>
+        <div><label for="x-targets">Must span <span class="hint">e.g. 591-767</span></label><input type="text" id="x-targets" placeholder="591-767" spellcheck="false"></div>
+        <div><label for="x-excludes">Must avoid</label><input type="text" id="x-excludes" placeholder="" spellcheck="false"></div>
       </div>
-      <div class="row" style="margin-top:8px">
-        <div><label for="x-preset">Preset</label><select id="x-preset" data-preset></select></div>
-        <div><label for="x-tails">5′ tails</label><select id="x-tails" data-tails></select></div>
+      <label for="x-preset">Preset</label>
+      <select id="x-preset" data-preset></select>
+      <label for="x-tails">5′ tails</label>
+      <select id="x-tails" data-tails></select>
+      <div class="runrow">
+        <button class="go" data-run="design">Design primers</button>
       </div>
-      <button class="go" data-run="design">Design primers</button>
     </section>
 
+    <!-- 10. CHECK -->
     <section class="pane" id="pane-check" role="tabpanel" hidden>
-      <p class="mode-note">Evaluate primers you already have: Tm, structure, dimers, and whether they prime on an avoid-panel.</p>
+      <p class="mode-note">Evaluate primers you already ordered: nearest-neighbour Tm, hairpin/dimer dG, 3′ clamp, and avoid-panel cross-priming.</p>
       <label for="c-primers">Primers <span class="hint">— one per line, <code>name=SEQUENCE</code> or FASTA</span></label>
       <textarea id="c-primers" rows="5" placeholder="F=CGCTACCGACTCAAGTAAAG&#10;R=CTATCTGTATGCCGCGATG"></textarea>
       <div class="filerow"><button class="link" data-demo="check">load example</button></div>
+
       <label for="c-avoid">Avoid-panel</label>
       <textarea id="c-avoid" rows="4" placeholder=">demogeneb_locus&#10;ACGT…"></textarea>
       <div class="filerow"><input type="file" id="c-avoidfile" accept=".fa,.fasta,.txt"></div>
-      <button class="go" data-run="check">Evaluate</button>
+
+      <div class="runrow">
+        <button class="go" data-run="check">Evaluate primers</button>
+      </div>
     </section>
 
-    <div class="pane" style="padding-top:0">
+    <!-- SHARED STRAIN VARIANTS, REPEATS & DUAL-STRAIN TUxAB -->
+    <div class="pane" style="padding-top:0" id="shared-options">
+      <details class="adv" id="variant-panel">
+        <summary>
+          <span>Strain variants, repeats &amp; Dual-Strain TU×AB</span>
+          <span class="badge-count" id="var-badge" hidden></span>
+        </summary>
+        <div class="check">
+          <input type="checkbox" id="opt-softmask" checked>
+          <label for="opt-softmask" style="margin:0;font-weight:400">Avoid lower-case repeat-masked bases <span class="hint">(recommended for zebrafish)</span></label>
+        </div>
+
+        <label for="var-secondary">Dual-Strain TU×AB proofing <span class="hint">— paste homologous GRCz13ab (AB) or alternate strain FASTA</span></label>
+        <textarea id="var-secondary" rows="2" placeholder=">GRCz13ab_locus&#10;ACGT…"></textarea>
+        <div class="filerow"><input type="file" id="var-secfile" accept=".fa,.fasta,.txt"></div>
+
+        <label for="var-text">VCF or BED strain variants <span class="hint">— paste lines or upload file</span></label>
+        <textarea id="var-text" rows="3" placeholder="#CHROM&#9;POS&#9;ID&#9;REF&#9;ALT&#9;…"></textarea>
+        <div class="filerow">
+          <input type="file" id="var-file" accept=".vcf,.bed,.txt,.tsv">
+          <button class="link" id="var-demo" type="button">load example VCF</button>
+          <button class="link" id="var-clear" type="button">clear</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div><label for="var-strain">Strain(s)</label><input type="text" id="var-strain" placeholder="TU, AB" spellcheck="false"></div>
+          <div><label for="var-offset">Template offset</label><input type="number" id="var-offset" value="0" min="0"></div>
+        </div>
+        <div class="row">
+          <div class="check"><input type="checkbox" id="var-het"><label for="var-het" style="margin:0;font-weight:400">Het sites only</label></div>
+          <div class="check"><input type="checkbox" id="opt-reject-var"><label for="opt-reject-var" style="margin:0;font-weight:400">Hard-reject variant overlap</label></div>
+        </div>
+      </details>
+
       <details class="adv" id="advanced">
-        <summary>Advanced parameters</summary>
+        <summary>
+          <span>Advanced parameters <span class="hint">(isolated per tab)</span></span>
+          <span class="badge-count" id="adv-badge" hidden></span>
+        </summary>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+          <button class="link" id="adv-reset" type="button">Reset this tab's overrides</button>
+        </div>
         <div class="grid2" id="advgrid"></div>
-        <div class="check"><input type="checkbox" id="opt-strict"><label for="opt-strict" style="margin:0;font-weight:400">Strict specificity <span class="hint">— reject any primer that can prime on the panel, even with no product predicted</span></label></div>
+        <div class="check"><input type="checkbox" id="opt-strict"><label for="opt-strict" style="margin:0;font-weight:400">Strict specificity <span class="hint">— reject any primer that can prime on the panel</span></label></div>
         <div class="check"><input type="checkbox" id="opt-allow"><label for="opt-allow" style="margin:0;font-weight:400">Report pairs that co-amplify the panel instead of discarding them</label></div>
-        <p style="font-size:11.5px;color:var(--ink-soft);margin:10px 0 0">Blank fields keep the preset's value.</p>
+        <p style="font-size:11.5px;color:var(--ink-soft);margin:8px 0 0">Blank fields keep the preset's value. Switching tabs keeps each tab's overrides separate.</p>
       </details>
     </div>
   </div>
 
   <div id="results">
     <div class="empty" id="placeholder">
-      <h2>Runs entirely in your browser</h2>
-      <p>The Python package itself is loaded and executed here via WebAssembly — there is no server, and <strong>no sequence you paste ever leaves this machine</strong>. The first run downloads the Python runtime (~12 MB, then cached); after that a design takes a few seconds.</p>
-      <ul>
-        <li><strong>Genotype</strong> — bracket a CRISPR lesion without touching it</li>
-        <li><strong>qPCR</strong> — span an exon junction; graded gDNA protection</li>
-        <li><strong>dCAPS</strong> — turn a 1 bp difference into a band difference</li>
-        <li><strong>In situ</strong> — riboprobe template with a T7, T3 or SP6 promoter, checked for probe-level cross-hybridisation</li>
-        <li><strong>Design</strong> — general-purpose, with target and exclude regions</li>
-        <li><strong>Check</strong> — grade primers you already ordered</li>
-      </ul>
-      <p>Press <em>load example</em> in <strong>design</strong> for 1 kb of real <em>Danio rerio</em> sequence: chr18:3,405,001–3,406,000 on danRer11, inside <em>myo7aa</em> — the <em>mariner</em> gene, where the target is set over the real RefSeq exon the window contains. Repeat-masked bases are in lower case, which is most of the reason zebrafish is hard.</p>
-      <p>The other modes load a bundled <strong>synthetic</strong> ohnolog pair, because they need a planted protospacer, a variant, or a spliced transcript that the real 1 kb window cannot supply. <code>demogenea</code> is not a gene you can look up.</p>
-      <p><strong>Working on a real gene?</strong> Paste its sequence into the box, or get it with the command-line version, which fetches by name:</p>
+      <h2>Zebrafish-first primer &amp; probe workbench</h2>
+      <p id="privacy-note">In static browser mode the Python package runs locally in a WebAssembly worker — <strong>no sequence you paste ever leaves this machine</strong> (optional live genome fetch only requests the gene/region you query from NCBI, UCSC, or Ensembl). When deployed with <code>danioprime serve</code> (Cloud Run / self-host), the same interface talks to the native Python engine automatically.</p>
+
+      <div class="feature-grid">
+        <div class="feature-card"><strong>GRCz12tu &amp; GRCz13ab Native</strong><span>Fetch telomere-to-telomere TU &amp; AB loci, warn on deprecated GRCz12ab chr4/19 swap, and proof primers across both strains.</span></div>
+        <div class="feature-card"><strong>Point-Edit Suite</strong><span>Checks 0-mismatch natural CAPS/RFLP first, designs Tm-calibrated dCAPS, or builds enzyme-free single-tube Tetra-Primer ARMS-PCR.</span></div>
+        <div class="feature-card"><strong>Ohnolog-Proof HCR v3.0</strong><span>Tiles 52-nt B1–B5 split-initiator probe pairs, filters paralog cross-hyb halves, and exports ready-to-order IDT oPools.</span></div>
+        <div class="feature-card"><strong>CRISPR-STAT &amp; Migration</strong><span>Size-staggered 2–6 locus fluorescent multiplexes (+25 bp peak shift) and batch GRCz11 → GRCz12tu primer auditing.</span></div>
+      </div>
+
+      <p>Press <em>load example</em> on any tab to try it offline. <strong>Design</strong> loads 1 kb of real <em>Danio rerio</em> sequence (chr18:3,405,001–3,406,000 inside <em>myo7aa</em>) with lower-case RepeatMasker repeats; the other tabs load bundled synthetic ohnolog, VCF, and knock-in cassette data.</p>
       <pre class="snippet">pip install danioprime
-danioprime fetch myo7aa --flank 2000 --out myo7aa_locus.fa</pre>
-      <p>The browser cannot do that itself: this page runs the real Python package compiled to WebAssembly, which has no network sockets. That is also why nothing you paste here leaves your machine.</p>
+danioprime fetch myo7aa --source ncbi --assembly GRCz12tu --out myo7aa_tu.fa
+danioprime serve --port 8080   # self-host / Cloud Run mode</pre>
     </div>
     <div id="out" hidden></div>
   </div>
 </main>
 
 <footer>
-  <p><strong>Not validated against bench outcomes.</strong> The algorithms are tested for correctness, but no one has yet shown these designs succeed more often than Primer3 plus manual checking. Treat the output as a well-reasoned starting point and check it.</p>
-  <p>Genome-scale off-target screening needs <code>blastn</code> or <code>bowtie2</code> and is only available in the command-line version; in the browser, the avoid-panel is whatever you paste. For a whole-genome check, <code>pip install danioprime</code>.</p>
+  <p><strong>Not validated against bench outcomes.</strong> Algorithms are unit- and property-tested against nearest-neighbour thermodynamics and published HCR/tail sequences, but treat every design as a well-reasoned starting point and verify critical assays.</p>
+  <p>Whole-genome <code>blastn</code> / <code>bowtie2</code> off-target screening is available in the CLI (<code>danioprime genotype --blast-db ...</code>); in the browser, specificity screens your avoid-panel and Dual-Strain haplotype.</p>
   <p id="footver">danioprime · <a href="https://github.com/thevarshneylab/danioprime">github.com/thevarshneylab/danioprime</a> · MIT</p>
 </footer>
 
@@ -346,10 +745,30 @@ const bootmsg = document.getElementById("bootmsg");
 const out = document.getElementById("out");
 const placeholder = document.getElementById("placeholder");
 const $ = (id) => document.getElementById(id);
-const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-let py = null, meta = null, busy = false;
+// Engine state: either "server" (Cloud Run / `danioprime serve`) or "worker" (Pyodide Web Worker)
+let engineMode = "worker";
+let worker = null;
+let directPy = null;
+let meta = null;
+let busy = false;
+let reqSeq = 0;
+let pendingResolve = null;
+let activeAbort = null;
+
+// Per-tab isolated state (fixes Advanced parameter leakage & stale results!)
+const tabOverrides = {};
+const tabResults = {};
+let activeTab = "genotype";
+let activeSub = { point: "dcaps", probes: "insitu" };
+let activePairIdx = 0;
+
+function currentRunMode() {
+  if (activeTab === "point") return activeSub.point;
+  if (activeTab === "probes") return activeSub.probes;
+  return activeTab;
+}
 
 function setBoot(msg, isErr) {
   boot.classList.remove("hidden");
@@ -357,36 +776,106 @@ function setBoot(msg, isErr) {
   bootmsg.textContent = msg;
 }
 
-async function start() {
-  try {
-    setBoot("Downloading the Python runtime (~12 MB, cached afterwards)…");
-    const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
-    py = await loadPyodide({ indexURL: PYODIDE });
+function spawnWorker() {
+  return new Promise((resolve, reject) => {
+    try {
+      const w = new Worker("./worker.js", { type: "module" });
+      w.addEventListener("message", (ev) => {
+        const msg = ev.data || {};
+        if (msg.type === "status") {
+          setBoot(msg.message, false);
+        } else if (msg.type === "ready") {
+          worker = w;
+          resolve(msg);
+        } else if (msg.type === "init_error") {
+          reject(new Error(msg.error));
+        } else if (msg.type === "result" && pendingResolve && msg.id === reqSeq) {
+          const fn = pendingResolve;
+          pendingResolve = null;
+          fn(msg.result);
+        }
+      });
+      w.addEventListener("error", (err) => {
+        if (!worker) reject(new Error(err.message || "Worker failed to load"));
+        else if (pendingResolve) {
+          const fn = pendingResolve;
+          pendingResolve = null;
+          fn({ ok: false, error: `Worker error: ${err.message || "unknown"}` });
+        }
+      });
+      w.postMessage({
+        type: "init",
+        pyodideUrl: PYODIDE,
+        wheelUrl: new URL(WHEEL, location.href).href,
+      });
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
 
-    setBoot("Loading danioprime…");
-    const resp = await fetch(WHEEL);
-    if (!resp.ok) throw new Error(`could not fetch ${WHEEL} (HTTP ${resp.status})`);
-    py.FS.writeFile("/danioprime.whl", new Uint8Array(await resp.arrayBuffer()));
-    // A wheel is a zip, and zipimport reads straight from sys.path, so a
-    // pure-Python package with no dependencies needs no installer at all.
-    py.runPython(`import sys; sys.path.insert(0, "/danioprime.whl")`);
-    meta = py.runPython(`
-import json
-from danioprime.webapp import ui_metadata
-json.dumps(ui_metadata())
-`);
-    meta = JSON.parse(meta);
+async function start() {
+  // 1. Auto-detect standalone Cloud Run / `danioprime serve` native HTTP backend.
+  try {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 1200);
+    const h = await fetch("./api/health", { signal: ac.signal });
+    clearTimeout(timer);
+    if (h.ok) {
+      const hd = await h.json();
+      if (hd && hd.ok) {
+        const mr = await fetch("./api/metadata");
+        if (mr.ok) {
+          meta = await mr.json();
+          engineMode = "server";
+          buildForms();
+          $("ver").textContent = `v${meta.version} · Python ${hd.python || "3"} · Native Server`;
+          boot.classList.add("hidden");
+          document.querySelectorAll("button.go").forEach((b) => (b.disabled = false));
+          return;
+        }
+      }
+    }
+  } catch (_) {
+    // Expected on GitHub Pages static hosting; fall through to Pyodide Web Worker.
+  }
+
+  // 2. Static GitHub Pages mode: run Pyodide off the main thread in worker.js.
+  try {
+    setBoot("Starting Python WebAssembly worker…");
+    const ready = await spawnWorker();
+    engineMode = "worker";
+    meta = ready.meta;
     buildForms();
-    $("ver").textContent = `v${meta.version} · Python ${py.runPython("import sys; '.'.join(map(str,sys.version_info[:2]))")} · WebAssembly`;
+    $("ver").textContent = `v${meta.version} · Python ${ready.pyver} · WebAssembly Worker`;
     boot.classList.add("hidden");
     document.querySelectorAll("button.go").forEach((b) => (b.disabled = false));
-  } catch (err) {
-    setBoot(
-      `Could not start: ${err.message}. The page needs network access to the Pyodide CDN on first load. ` +
-      `You can always run danioprime locally instead: pip install danioprime`,
-      true
-    );
-    console.error(err);
+  } catch (workerErr) {
+    // Fallback to main-thread Pyodide if module workers are blocked by browser policy.
+    try {
+      setBoot("Downloading Python WebAssembly runtime (~12 MB, cached)…");
+      const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
+      directPy = await loadPyodide({ indexURL: PYODIDE });
+      const resp = await fetch(WHEEL);
+      if (!resp.ok) throw new Error(`could not fetch ${WHEEL} (HTTP ${resp.status})`);
+      directPy.FS.writeFile("/danioprime.whl", new Uint8Array(await resp.arrayBuffer()));
+      directPy.runPython('import sys; sys.path.insert(0, "/danioprime.whl")');
+      meta = JSON.parse(
+        directPy.runPython("import json\nfrom danioprime.webapp import ui_metadata\njson.dumps(ui_metadata())")
+      );
+      engineMode = "direct";
+      buildForms();
+      const pyver = directPy.runPython('import sys; ".".join(map(str, sys.version_info[:2]))');
+      $("ver").textContent = `v${meta.version} · Python ${pyver} · WebAssembly`;
+      boot.classList.add("hidden");
+      document.querySelectorAll("button.go").forEach((b) => (b.disabled = false));
+    } catch (err) {
+      setBoot(
+        `Could not start: ${err.message} (worker: ${workerErr.message}). ` +
+        `Need Pyodide CDN on first load, or run locally: pip install danioprime && danioprime serve`,
+        true
+      );
+    }
   }
 }
 
@@ -398,8 +887,9 @@ function buildForms() {
     if (sel.dataset.default) sel.value = sel.dataset.default;
   }
   for (const sel of document.querySelectorAll("select[data-tails]")) {
+    const def = sel.dataset.default || "none";
     sel.innerHTML = meta.tail_schemes
-      .map((t) => `<option value="${esc(t.name)}"${t.name === "none" ? " selected" : ""}>${esc(t.name)}${t.name === "none" ? "" : " — " + esc(t.description)}</option>`)
+      .map((t) => `<option value="${esc(t.name)}"${t.name === def ? " selected" : ""}>${esc(t.name)}${t.name === "none" ? "" : " — " + esc(t.description)}</option>`)
       .join("");
   }
   const ribo = $("i-scheme");
@@ -424,28 +914,93 @@ function buildForms() {
   $("advgrid").innerHTML = meta.tunable
     .map((k) => `<div><label for="adv-${k}">${esc(pretty[k] || k)}</label><input type="number" step="any" id="adv-${k}" data-tunable="${k}" placeholder="${esc(meta.defaults[k])}"></div>`)
     .join("");
+  for (const el of document.querySelectorAll("[data-tunable]")) {
+    el.addEventListener("input", () => {
+      saveTabOverrides(currentRunMode());
+      updateBadges();
+    });
+  }
+  restoreTabOverrides(currentRunMode());
+  updateBadges();
 }
 
-function overrides() {
+function saveTabOverrides(mode) {
   const o = {};
   for (const el of document.querySelectorAll("[data-tunable]")) {
     if (el.value !== "") o[el.dataset.tunable] = el.value;
   }
-  return o;
+  tabOverrides[mode] = o;
+}
+
+function restoreTabOverrides(mode) {
+  const o = tabOverrides[mode] || {};
+  for (const el of document.querySelectorAll("[data-tunable]")) {
+    el.value = o[el.dataset.tunable] ?? "";
+  }
+  updateBadges();
+}
+
+function setModeOverrides(mode, entries) {
+  tabOverrides[mode] = Object.assign({}, tabOverrides[mode] || {}, entries);
+  if (currentRunMode() === mode) restoreTabOverrides(mode);
+}
+
+function updateBadges() {
+  const o = tabOverrides[currentRunMode()] || {};
+  const n = Object.keys(o).length;
+  const ab = $("adv-badge");
+  if (ab) {
+    ab.hidden = n === 0;
+    ab.textContent = `${n} set`;
+  }
+  const vb = $("var-badge");
+  if (vb) {
+    const bits = [];
+    if ($("var-secondary").value.trim()) bits.push("TU×AB");
+    if ($("var-text").value.trim()) bits.push("VCF/BED");
+    if (!$("opt-softmask").checked) bits.push("repeats unmasked");
+    vb.hidden = bits.length === 0;
+    vb.textContent = bits.join(" · ");
+  }
+}
+
+$("adv-reset").addEventListener("click", () => {
+  tabOverrides[currentRunMode()] = {};
+  restoreTabOverrides(currentRunMode());
+});
+for (const id of ["var-secondary", "var-text", "opt-softmask"]) {
+  $(id).addEventListener("input", updateBadges);
+  $(id).addEventListener("change", updateBadges);
+}
+
+function overridesFor(mode) {
+  saveTabOverrides(mode);
+  return Object.assign({}, tabOverrides[mode] || {});
 }
 
 const numbers = (s) =>
   String(s || "").split(/[,\s]+/).filter(Boolean).map((n) => parseInt(n, 10)).filter((n) => !Number.isNaN(n));
 
-const FIELD_PREFIX = { genotype: "g", qpcr: "q", dcaps: "d", insitu: "i", design: "x", check: "c" };
+const FIELD_PREFIX = {
+  genotype: "g", qpcr: "q", dcaps: "d", arms: "a", insitu: "i", hcr: "h",
+  junction: "j", multiplex: "m", migrate: "mi", batch: "b", design: "x", check: "c",
+};
 
 function payloadFor(mode) {
   const common = {
     mode,
     preset: $(`${FIELD_PREFIX[mode]}-preset`)?.value,
-    overrides: overrides(),
+    overrides: overridesFor(mode),
     strict_specificity: $("opt-strict").checked,
     allow_paralog_amplicon: $("opt-allow").checked,
+    respect_softmask: $("opt-softmask").checked,
+    ignore_softmask: !$("opt-softmask").checked,
+    variants: $("var-text").value,
+    strain: $("var-strain").value,
+    template_offset: $("var-offset").value || 0,
+    heterozygous_only: $("var-het").checked,
+    reject_variant_overlap: $("opt-reject-var").checked,
+    secondary_template: $("var-secondary").value,
   };
   if (mode === "genotype")
     return { ...common, template: $("g-template").value, avoid: $("g-avoid").value,
@@ -456,66 +1011,322 @@ function payloadFor(mode) {
       transcript_id: $("q-txid").value, require_junction_spanning: $("q-span").checked,
       junction_flank: $("q-flank").value };
   if (mode === "dcaps")
-    return { ...common, template: $("d-template").value, variant_position: $("d-pos").value,
-      variant_base: $("d-base").value, cut_allele: $("d-allele").value,
-      max_introduced_mismatches: $("d-mm").value };
+    return { ...common, template: $("d-template").value, avoid: $("d-avoid").value,
+      variant_position: $("d-pos").value, variant_base: $("d-base").value,
+      cut_allele: $("d-allele").value, max_introduced_mismatches: $("d-mm").value,
+      bystanders: $("d-bystanders").value };
+  if (mode === "arms")
+    return { ...common, template: $("a-template").value, avoid: $("a-avoid").value,
+      variant_position: $("a-pos").value, variant_base: $("a-base").value,
+      min_band_difference: $("a-diff").value, max_assays: $("a-max").value };
   if (mode === "insitu")
     return { ...common, template: $("i-template").value, avoid: $("i-avoid").value,
       scheme: $("i-scheme").value, no_sense_control: $("i-nosense").checked,
       targets: $("i-targets").value, cross_hyb_identity: $("i-xid").value,
       cross_hyb_length: $("i-xlen").value };
+  if (mode === "hcr")
+    return { ...common, template: $("h-template").value, avoid: $("h-avoid").value,
+      amplifier: $("h-amp").value, max_probes: $("h-max").value,
+      max_paralog_identity: $("h-pid").value, pool_name: $("h-pool").value,
+      targets: $("h-targets").value };
+  if (mode === "junction")
+    return { ...common, template: $("j-template").value, cassette: $("j-cassette").value,
+      insert_at: $("j-insert").value, homology_arm: $("j-harm").value,
+      genomic_flank: $("j-gflank").value, cassette_depth: $("j-cdepth").value };
+  if (mode === "multiplex")
+    return { ...common, template: $("m-template").value, targets: $("m-targets").value,
+      min_size: $("m-min").value, max_size: $("m-max").value,
+      min_peak_gap: $("m-gap").value, tails: $("m-tails").value };
+  if (mode === "migrate")
+    return { ...common, primers: $("mi-primers").value, template: $("mi-template").value,
+      old_template: $("mi-old").value, avoid: $("mi-avoid").value,
+      redesign_failed: $("mi-redesign").checked };
+  if (mode === "batch")
+    return { ...common, template: $("b-template").value, avoid: $("b-avoid").value,
+      pairs_per_locus: $("b-n").value, tails: $("b-tails").value };
   if (mode === "design")
     return { ...common, template: $("x-template").value, avoid: $("x-avoid").value,
       targets: $("x-targets").value, excludes: $("x-excludes").value, tails: $("x-tails").value };
   return { ...common, primers: $("c-primers").value, avoid: $("c-avoid").value };
 }
 
-let lastResult = null;
+async function executePayload(payload) {
+  if (engineMode === "server") {
+    activeAbort = new AbortController();
+    const r = await fetch("./api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: activeAbort.signal,
+    });
+    activeAbort = null;
+    return r.json();
+  }
+  if (engineMode === "worker" && worker) {
+    reqSeq += 1;
+    const id = reqSeq;
+    return new Promise((resolve) => {
+      pendingResolve = resolve;
+      worker.postMessage({ type: "run", id, payload });
+    });
+  }
+  if (directPy) {
+    directPy.globals.set("_payload", JSON.stringify(payload));
+    return JSON.parse(directPy.runPython("from danioprime.webapp import run_json\nrun_json(_payload)"));
+  }
+  return { ok: false, error: "Runtime is not ready yet." };
+}
+
+function cancelActiveRun() {
+  if (!busy) return;
+  if (engineMode === "server" && activeAbort) {
+    activeAbort.abort();
+    activeAbort = null;
+    return;
+  }
+  if (engineMode === "worker" && worker) {
+    worker.terminate();
+    worker = null;
+    if (pendingResolve) {
+      const fn = pendingResolve;
+      pendingResolve = null;
+      fn({ ok: false, error: "Cancelled by user. Restarting WebAssembly worker in background…" });
+    }
+    spawnWorker().then((r) => {
+      $("ver").textContent = `v${r.meta.version} · Python ${r.pyver} · WebAssembly Worker`;
+      boot.classList.add("hidden");
+    }).catch((e) => setBoot(`Worker restart failed: ${e.message}`, true));
+  }
+}
 
 async function runMode(mode, btn) {
-  if (busy || !py) return;
+  if (busy || !meta) return;
   busy = true;
   const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = "Working…";
+  const cancelBtn = document.createElement("button");
+  cancelBtn.type = "button";
+  cancelBtn.className = "cancel";
+  cancelBtn.textContent = "Cancel";
+  cancelBtn.addEventListener("click", cancelActiveRun);
+  btn.parentElement.appendChild(cancelBtn);
+
   placeholder.hidden = true;
   out.hidden = false;
-  out.innerHTML = `<div class="msg" style="background:var(--accent-soft)">Running — the page is unresponsive while Python works. A few seconds for a small locus, longer with a large avoid-panel.</div>`;
-  await nextFrame();
+  out.innerHTML = `<div class="msg info">Running <strong>${esc(mode)}</strong> in ${engineMode === "server" ? "native Python" : "background WebAssembly worker"}… UI stays responsive; click Cancel anytime.</div>`;
+
   try {
-    const payload = JSON.stringify(payloadFor(mode));
-    py.globals.set("_payload", payload);
-    const text = py.runPython(`
-from danioprime.webapp import run_json
-run_json(_payload)
-`);
-    lastResult = JSON.parse(text);
-    render(lastResult);
+    const res = await executePayload(payloadFor(mode));
+    tabResults[mode] = res;
+    activePairIdx = 0;
+    if (currentRunMode() === mode) render(res);
   } catch (err) {
-    out.innerHTML = `<div class="msg bad"><strong>The Python runtime raised an error.</strong>\n${esc(err.message)}\n\nThis is a bug — please report it with the inputs you used.</div>`;
-    console.error(err);
+    const msg = err.name === "AbortError" ? "Run cancelled." : `Runtime error: ${err.message}`;
+    const res = { ok: false, error: msg };
+    tabResults[mode] = res;
+    if (currentRunMode() === mode) render(res);
   } finally {
     busy = false;
     btn.disabled = false;
     btn.textContent = label;
+    cancelBtn.remove();
   }
 }
 
-function renderTable(t) {
-  const head = t.columns.map((c) => `<th>${esc(c)}</th>`).join("");
-  const rows = t.rows
-    .map((r) => "<tr>" + r.map((c, i) => `<td class="${i === 0 || typeof c === "string" && c.length > 24 ? "txt" : ""}">${esc(c)}</td>`).join("") + "</tr>")
-    .join("");
-  return `<h2 class="sec">${esc(t.title)}</h2><div class="wrap"><table class="data"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+// =========================================================================
+// Live Zebrafish Genome Fetch (GRCz12tu / GRCz13ab / danRer11)
+// =========================================================================
+const UCSC_HUBS = {
+  GRCz12tu: { genome: "GCF_049306965.2", hub: "https://hgdownload.soe.ucsc.edu/hubs/GCF/049/306/965/GCF_049306965.2/hub.txt" },
+  GRCz13ab: { genome: "GCF_052040795.2", hub: "https://hgdownload.soe.ucsc.edu/hubs/GCF/052/040/795/GCF_052040795.2/hub.txt" },
+  danRer11: { genome: "danRer11", hub: "" },
+};
+
+function updateAssemblyWarning() {
+  const asm = $("f-asm").value;
+  const w = $("f-warn");
+  if (asm === "GRCz12ab") {
+    w.hidden = false;
+    w.textContent = "WARNING: GRCz12ab (GCA_049306925.1) had chr4 and chr19 swapped and was superseded by GRCz13ab (GCF_052040795.2). Switch to GRCz13ab for AB or GRCz12tu for TU.";
+  } else {
+    w.hidden = true;
+    w.textContent = "";
+  }
+}
+$("f-asm").addEventListener("change", updateAssemblyWarning);
+
+function parseRegionText(q) {
+  const m = String(q || "").trim().match(/^(?:chr)?([0-9A-Za-z._-]+):([\d,]+)-([\d,]+)$/);
+  if (!m) return null;
+  const chrom = m[1].startsWith("chr") || m[1].startsWith("NC_") ? m[1] : `chr${m[1]}`;
+  const start = parseInt(m[2].replace(/,/g, ""), 10);
+  const end = parseInt(m[3].replace(/,/g, ""), 10);
+  if (Number.isNaN(start) || Number.isNaN(end) || end <= start) return null;
+  return { chrom, start, end };
 }
 
+async function ucscSeqFetch(asm, chrom, start1, end1) {
+  const cfg = UCSC_HUBS[asm] || UCSC_HUBS.GRCz12tu;
+  const params = new URLSearchParams({
+    genome: cfg.genome,
+    chrom,
+    start: String(Math.max(0, start1 - 1)),
+    end: String(end1),
+  });
+  if (cfg.hub) params.set("hubUrl", cfg.hub);
+  const r = await fetch(`https://api.genome.ucsc.edu/getData/sequence?${params}`);
+  if (!r.ok) throw new Error(`UCSC HTTP ${r.status} for ${asm} ${chrom}:${start1}-${end1}`);
+  const d = await r.json();
+  if (!d.dna) throw new Error(d.error || "UCSC returned no DNA sequence");
+  const body = d.dna.match(/.{1,70}/g)?.join("\n") || d.dna;
+  return `>${chrom}_${start1}_${end1} assembly=${asm} region=${chrom}:${start1}-${end1} source=ucsc\n${body}\n`;
+}
+
+async function browserLiveFetch(query, asm, flank, isTx, dualStrain) {
+  if (asm === "GRCz12ab") {
+    throw new Error("GRCz12ab is deprecated (chr4/chr19 swap). Select GRCz13ab (AB) or GRCz12tu (TU).");
+  }
+  const reg = parseRegionText(query);
+  if (reg && !isTx) {
+    const fasta = await ucscSeqFetch(asm, reg.chrom, reg.start, reg.end);
+    return { ok: true, fasta, warnings: [] };
+  }
+  if (isTx || asm === "danRer11") {
+    const lk = await fetch(`https://rest.ensembl.org/lookup/symbol/danio_rerio/${encodeURIComponent(query)}?expand=1;content-type=application/json`);
+    if (!lk.ok) throw new Error(`Ensembl could not find zebrafish gene '${query}' (HTTP ${lk.status})`);
+    const g = await lk.json();
+    if (isTx) {
+      const txs = g.Transcript || [];
+      const canon = txs.find((t) => t.is_canonical) || txs[0];
+      if (!canon) throw new Error(`No transcript found for ${query}`);
+      const sr = await fetch(`https://rest.ensembl.org/sequence/id/${canon.id}?type=cdna;content-type=application/json`);
+      if (!sr.ok) throw new Error(`Ensembl sequence HTTP ${sr.status}`);
+      const sd = await sr.json();
+      const exons = (canon.Exon || []).slice().sort((a, b) => canon.strand === -1 ? b.start - a.start : a.start - b.start);
+      const juncs = [];
+      let acc = 0;
+      for (let i = 0; i < exons.length - 1; i++) {
+        acc += (exons[i].end - exons[i].start + 1);
+        juncs.push(acc);
+      }
+      const body = sd.seq.match(/.{1,70}/g)?.join("\n") || sd.seq;
+      const jtag = juncs.length ? ` junctions=${juncs.join(",")}` : "";
+      return {
+        ok: true,
+        fasta: `>${g.display_name || query}_${canon.id} assembly=danRer11 type=cdna${jtag}\n${body}\n`,
+        locus: { junction_offsets: juncs },
+        warnings: [],
+      };
+    }
+    const s = Math.max(1, g.start - flank);
+    const e = g.end + flank;
+    const chrom = String(g.seq_region_name).startsWith("chr") ? g.seq_region_name : `chr${g.seq_region_name}`;
+    const fasta = await ucscSeqFetch("danRer11", chrom, s, e);
+    return { ok: true, fasta, warnings: [] };
+  }
+
+  // Gene symbol on GRCz12tu / GRCz13ab via NCBI Datasets v2 -> UCSC GenArk sequence.
+  const nr = await fetch(`https://api.ncbi.nlm.nih.gov/datasets/v2/gene/symbol/${encodeURIComponent(query)}/taxon/7955`);
+  if (!nr.ok) throw new Error(`NCBI Datasets HTTP ${nr.status} for '${query}'`);
+  const nd = await nr.json();
+  const report = (nd.reports || [])[0]?.gene;
+  if (!report) throw new Error(`Gene '${query}' not found in NCBI Danio rerio`);
+  const wantedAcc = asm === "GRCz13ab" ? "GCF_052040795" : "GCF_049306965";
+  const allLocs = report.annotations || [];
+  const pickLoc = (accPrefix) => {
+    for (const ann of allLocs) {
+      if (ann.assembly_accession && ann.assembly_accession.startsWith(accPrefix) && ann.genomic_locations?.length) {
+        return ann.genomic_locations[0];
+      }
+    }
+    return null;
+  };
+  const loc = pickLoc(wantedAcc) || (allLocs[0]?.genomic_locations?.[0]);
+  if (!loc || !loc.genomic_range) throw new Error(`No genomic coordinates for '${query}' on ${asm}`);
+  const rng = loc.genomic_range;
+  const s = Math.max(1, parseInt(rng.begin, 10) - flank);
+  const e = parseInt(rng.end, 10) + flank;
+  const chrom = loc.genomic_accession_version || `chr${report.chromosomes?.[0] || "1"}`;
+  const fasta = await ucscSeqFetch(asm, chrom, s, e);
+  let secondary_fasta = null;
+  if (dualStrain) {
+    const otherAsm = asm === "GRCz13ab" ? "GRCz12tu" : "GRCz13ab";
+    const otherAcc = otherAsm === "GRCz13ab" ? "GCF_052040795" : "GCF_049306965";
+    const loc2 = pickLoc(otherAcc);
+    if (loc2?.genomic_range) {
+      const s2 = Math.max(1, parseInt(loc2.genomic_range.begin, 10) - flank);
+      const e2 = parseInt(loc2.genomic_range.end, 10) + flank;
+      secondary_fasta = await ucscSeqFetch(otherAsm, loc2.genomic_accession_version, s2, e2);
+    }
+  }
+  return { ok: true, fasta, secondary_fasta, warnings: [] };
+}
+
+function targetTextareaForActiveTab() {
+  const m = currentRunMode();
+  const map = {
+    genotype: "g-template", qpcr: "q-template", dcaps: "d-template", arms: "a-template",
+    insitu: "i-template", hcr: "h-template", junction: "j-template",
+    multiplex: "m-template", migrate: "mi-template", batch: "b-template", design: "x-template",
+  };
+  return $(map[m] || "g-template");
+}
+
+$("f-go").addEventListener("click", async () => {
+  const q = $("f-query").value.trim();
+  const asm = $("f-asm").value;
+  const flank = parseInt($("f-flank").value || "1000", 10);
+  const isTx = $("f-tx").checked;
+  const dual = $("f-dual").checked;
+  const st = $("f-status");
+  if (!q) { st.className = "fetchstatus bad"; st.textContent = "Enter a gene symbol (e.g. myo7aa) or region (chr18:3405001-3406000)."; return; }
+  $("f-go").disabled = true;
+  st.className = "fetchstatus";
+  st.textContent = `Fetching ${q} on ${asm}${dual ? " + Dual-Strain counterpart" : ""}…`;
+  try {
+    let data;
+    if (engineMode === "server") {
+      const resp = await fetch("./api/fetch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target: q, assembly: asm, flank, transcript: isTx, dual_strain: dual }),
+      });
+      data = await resp.json();
+    } else {
+      data = await browserLiveFetch(q, asm, flank, isTx, dual);
+    }
+    if (!data.ok) throw new Error(data.error || "Fetch failed");
+    const box = targetTextareaForActiveTab();
+    if (currentRunMode() === "multiplex" || currentRunMode() === "batch") {
+      box.value = (box.value.trim() ? box.value.trim() + "\n" : "") + data.fasta;
+    } else {
+      box.value = data.fasta;
+    }
+    if (data.locus?.junction_offsets?.length && currentRunMode() === "qpcr") {
+      $("q-junctions").value = data.locus.junction_offsets.join(", ");
+    }
+    if (data.secondary_fasta) {
+      $("var-secondary").value = data.secondary_fasta;
+      $("variant-panel").open = true;
+      updateBadges();
+    }
+    st.className = "fetchstatus ok";
+    const extraMsg = data.secondary_fasta ? " + Dual-Strain secondary FASTA loaded!" : "";
+    st.textContent = `Loaded into ${currentRunMode()}${extraMsg}` + (data.warnings?.length ? ` (${data.warnings[0]})` : "");
+  } catch (err) {
+    st.className = "fetchstatus bad";
+    st.textContent = err.message;
+  } finally {
+    $("f-go").disabled = false;
+  }
+});
+
+// =========================================================================
+// Rendering helpers (all HTML-escaped; colours hex-validated)
+// =========================================================================
 const HEX = /^#[0-9a-fA-F]{3,8}$/;
 
-// Split the annotated sequence at the tail boundary. The payload already gives
-// the tail in lower case, so a browser that drops the colour (or a reader who
-// cannot see it) loses nothing. The hexes are validated before they reach a
-// style attribute: they come from our own palette, but a value on its way into
-// CSS is worth checking anyway.
 function oligoSeq(seq, tailLen, light, dark) {
   if (!tailLen || tailLen > seq.length) return esc(seq);
   const vars = HEX.test(light || "") && HEX.test(dark || "")
@@ -532,57 +1343,321 @@ function tailChip(name, light, dark) {
   return ` · <span class="tailname"${vars}>+${esc(name)}</span>`;
 }
 
-function renderPair(p) {
+function renderLocusMap(r, pairIdx) {
+  const v = r.viz;
+  if (!v || !v.template_length) return "";
+  const L = Math.max(1, v.template_length);
+  const W = 740, padL = 24, padR = 24, trackW = W - padL - padR;
+  const xOf = (pos) => padL + (Math.max(0, Math.min(L, pos)) / L) * trackW;
+  const rects = [];
+
+  // Ruler ticks
+  const step = L <= 500 ? 100 : L <= 2000 ? 250 : L <= 6000 ? 500 : 1000;
+  for (let t = 0; t <= L; t += step) {
+    const x = xOf(t).toFixed(1);
+    rects.push(`<line x1="${x}" y1="18" x2="${x}" y2="24" stroke="var(--ink-soft)" stroke-width="1"/>`);
+    rects.push(`<text x="${x}" y="13" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)" font-family="var(--mono)">${t === 0 ? 1 : t}</text>`);
+  }
+  // Baseline DNA track
+  rects.push(`<rect x="${padL}" y="30" width="${trackW}" height="10" rx="3" fill="var(--panel-2)" stroke="var(--line)"/>`);
+
+  // Targets (blue)
+  for (const [a, b] of v.targets || []) {
+    const x1 = xOf(a), x2 = Math.max(x1 + 3, xOf(b));
+    rects.push(`<rect x="${x1.toFixed(1)}" y="27" width="${(x2 - x1).toFixed(1)}" height="16" rx="2" fill="var(--blue)" opacity="0.26"/>`);
+  }
+  // Soft-masked repeats (amber)
+  for (const [a, b] of v.softmask || []) {
+    const x1 = xOf(a), x2 = Math.max(x1 + 1.5, xOf(b));
+    rects.push(`<rect x="${x1.toFixed(1)}" y="30" width="${(x2 - x1).toFixed(1)}" height="10" fill="#d98a1c" opacity="0.72"/>`);
+  }
+  // Variants / TUxAB diffs (red ticks)
+  for (const [a, b] of v.variants || []) {
+    const x1 = xOf(a), w = Math.max(2, xOf(b) - x1);
+    rects.push(`<rect x="${x1.toFixed(1)}" y="26" width="${w.toFixed(1)}" height="18" fill="var(--bad)" opacity="0.85"/>`);
+  }
+  // Exon junctions (purple dashed)
+  for (const j of v.junctions || []) {
+    const x = xOf(j).toFixed(1);
+    rects.push(`<line x1="${x}" y1="22" x2="${x}" y2="52" stroke="var(--purple)" stroke-width="1.5" stroke-dasharray="3,2"/>`);
+  }
+
+  let H = 74;
+  // HCR v3.0 tiled probe pairs
+  if (v.hcr_probes?.length) {
+    H = 82;
+    for (const [a, b, nm] of v.hcr_probes) {
+      const x1 = xOf(a), x2 = Math.max(x1 + 4, xOf(b));
+      rects.push(`<rect x="${x1.toFixed(1)}" y="50" width="${(x2 - x1).toFixed(1)}" height="10" rx="2" fill="var(--accent)"><title>${esc(nm)} (${a + 1}-${b})</title></rect>`);
+    }
+    rects.push(`<text x="${padL}" y="74" font-size="10" fill="var(--ink-soft)">${v.hcr_probes.length} non-overlapping 52-nt HCR v3.0 probe pairs tiled across ${L.toLocaleString()} nt</text>`);
+  } else if (r.pairs?.length) {
+    const p = r.pairs[pairIdx] || r.pairs[0];
+    if (p && p.forward_start != null && p.reverse_end != null) {
+      const fx1 = xOf(p.forward_start), fx2 = Math.max(fx1 + 8, xOf(p.forward_end));
+      const rx1 = xOf(p.reverse_start), rx2 = Math.max(rx1 + 8, xOf(p.reverse_end));
+      // Amplicon span
+      rects.push(`<rect x="${fx1.toFixed(1)}" y="50" width="${Math.max(4, rx2 - fx1).toFixed(1)}" height="6" rx="2" fill="var(--accent)" opacity="0.28"/>`);
+      // Forward primer arrow
+      rects.push(`<rect x="${fx1.toFixed(1)}" y="47" width="${(fx2 - fx1).toFixed(1)}" height="12" rx="2" fill="var(--accent)"/>`);
+      // Reverse primer arrow
+      rects.push(`<rect x="${rx1.toFixed(1)}" y="47" width="${(rx2 - rx1).toFixed(1)}" height="12" rx="2" fill="var(--blue)"/>`);
+      const mid = ((fx1 + rx2) / 2).toFixed(1);
+      rects.push(`<text x="${mid}" y="71" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)" font-family="var(--mono)">${esc(p.name)} · ${p.product_size} bp (${p.forward_start + 1}..${p.reverse_end})</text>`);
+    }
+  }
+
+  return `<div class="vizbox">
+    <div class="vizhead">
+      <h3>Interactive Locus Map — ${esc(v.template_name)} (${L.toLocaleString()} bp)</h3>
+      <div class="vizlegend">
+        <span><i style="background:#d98a1c"></i>Repeats (${(v.softmask || []).length})</span>
+        <span><i style="background:var(--bad)"></i>Variants/SNPs (${(v.variants || []).length})</span>
+        ${(v.targets || []).length ? `<span><i style="background:var(--blue);opacity:.5"></i>Target</span>` : ""}
+        ${(v.junctions || []).length ? `<span><i style="background:var(--purple)"></i>Exon junctions</span>` : ""}
+        ${r.pairs?.length ? `<span><i style="background:var(--accent)"></i>Fwd</span><span><i style="background:var(--blue)"></i>Rev</span>` : ""}
+      </div>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Locus and amplicon map">${rects.join("")}</svg>
+  </div>`;
+}
+
+function gelY(bp, topY, botY) {
+  const clamped = Math.max(50, Math.min(2000, bp));
+  const frac = (Math.log10(2000) - Math.log10(clamped)) / (Math.log10(2000) - Math.log10(50));
+  return topY + frac * (botY - topY);
+}
+
+function renderGelSvg(title, lanes) {
+  const W = 540, H = 178, topY = 30, botY = 158;
+  const laneW = (W - 44) / lanes.length;
+  const items = [
+    `<rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="#141920"/>`,
+  ];
+  lanes.forEach((lane, idx) => {
+    const cx = 22 + idx * laneW + laneW / 2;
+    const bw = Math.min(46, laneW - 14);
+    items.push(`<rect x="${(cx - bw / 2).toFixed(1)}" y="14" width="${bw.toFixed(1)}" height="6" rx="1.5" fill="#2d3744"/>`);
+    items.push(`<text x="${cx.toFixed(1)}" y="172" text-anchor="middle" font-size="10.5" fill="#c7d2df" font-family="var(--sans)">${esc(lane.label)}</text>`);
+    for (const bp of lane.bands) {
+      const y = gelY(bp, topY, botY);
+      const col = lane.isLadder ? "#879bb3" : (bp === 500 || lane.highlight ? "#63f0c8" : "#4ee2be");
+      const thick = lane.isLadder && (bp === 500 || bp === 1000) ? 3.2 : 2.6;
+      items.push(`<rect x="${(cx - bw / 2 + 2).toFixed(1)}" y="${(y - thick / 2).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${thick}" rx="1.2" fill="${col}" opacity="${lane.isLadder ? "0.78" : "0.95"}"/>`);
+      if (!lane.isLadder || bp === 100 || bp === 200 || bp === 300 || bp === 500 || bp === 1000) {
+        items.push(`<text x="${(cx + bw / 2 + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" font-size="8.5" fill="${lane.isLadder ? "#8fa2b8" : "#d8f9ef"}" font-family="var(--mono)">${bp}</text>`);
+      }
+    }
+  });
+  return `<div class="vizbox">
+    <div class="vizhead"><h3>${esc(title)}</h3><span style="font-size:11px;color:var(--ink-soft)">Simulated 2% agarose (log migration)</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${items.join("")}</svg>
+  </div>`;
+}
+
+function renderCapillarySvg(title, peaks) {
+  const W = 740, H = 148, padL = 36, padR = 20, baseY = 118, topY = 26;
+  const maxBp = Math.max(480, ...peaks.map((p) => (p.peak || p.peak_bp || 200) + 40));
+  const minBp = 60;
+  const xOf = (bp) => padL + ((Math.max(minBp, Math.min(maxBp, bp)) - minBp) / (maxBp - minBp)) * (W - padL - padR);
+  const colors = ["#146b58", "#1d5fa7", "#8a4baf", "#c76810", "#b8293d", "#0e8a8a"];
+  const items = [
+    `<line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="var(--line)" stroke-width="1.5"/>`,
+  ];
+  for (let t = 100; t <= maxBp; t += 50) {
+    const x = xOf(t).toFixed(1);
+    items.push(`<line x1="${x}" y1="${baseY}" x2="${x}" y2="${baseY + 5}" stroke="var(--ink-soft)"/>`);
+    items.push(`<text x="${x}" y="${baseY + 18}" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)" font-family="var(--mono)">${t}</text>`);
+  }
+  peaks.forEach((pk, idx) => {
+    const bp = pk.peak_bp ?? pk.peak ?? 150;
+    const col = colors[idx % colors.length];
+    const x1 = xOf(bp - 15), x2 = xOf(bp + 15), xc = xOf(bp);
+    items.push(`<rect x="${x1.toFixed(1)}" y="${topY + 12}" width="${Math.max(4, x2 - x1).toFixed(1)}" height="${baseY - topY - 12}" fill="${col}" opacity="0.14"/>`);
+    const peakPath = `M ${(xc - 5).toFixed(1)} ${baseY} Q ${(xc - 1.5).toFixed(1)} ${baseY - 4} ${xc.toFixed(1)} ${topY + 16} Q ${(xc + 1.5).toFixed(1)} ${baseY - 4} ${(xc + 5).toFixed(1)} ${baseY} Z`;
+    items.push(`<path d="${peakPath}" fill="${col}" opacity="0.88"/>`);
+    const lblY = topY + (idx % 2 === 0 ? 6 : 16);
+    items.push(`<text x="${xc.toFixed(1)}" y="${lblY}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${col}" font-family="var(--mono)">${esc(pk.locus || pk.label)} (${bp})</text>`);
+  });
+  return `<div class="vizbox">
+    <div class="vizhead"><h3>${esc(title)}</h3><span style="font-size:11px;color:var(--ink-soft)">Shaded bands = ±15 bp indel windows (bp)</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${items.join("")}</svg>
+  </div>`;
+}
+
+function renderAssayPreview(r, pairIdx) {
+  // 1. CAPS / dCAPS / ARMS digest or allele gel preview
+  const dp = r.extra?.digest_preview;
+  if (dp) {
+    const ladder = [100, 200, 300, 400, 500, 700, 1000];
+    return renderGelSvg(
+      `Virtual Gel — ${dp.kind}: ${dp.name} (${dp.enzyme})`,
+      [
+        { label: "Ladder", bands: ladder, isLadder: true },
+        { label: "WT", bands: dp.ref_bands || [] },
+        { label: "Het", bands: dp.het_bands || [], highlight: true },
+        { label: "Mut", bands: dp.var_bands || [] },
+      ]
+    );
+  }
+  // 2. Multiplex fluorescent capillary trace
+  if (r.mode === "multiplex" && r.extra?.multiplex_peaks?.length) {
+    return renderCapillarySvg(
+      `Simulated Capillary Trace (+${r.extra.tail_shift || 0} bp tail shift)`,
+      r.extra.multiplex_peaks
+    );
+  }
+  // 3. Genotyping preview (capillary trace if fluorescent, else virtual agarose gel)
+  if ((r.mode === "genotype" || r.mode === "genotyping") && r.pairs?.length) {
+    const best = r.pairs[pairIdx] || r.pairs[0];
+    const shift = r.viz?.tail_shift || 0;
+    const wt = best.product_size + shift;
+    if (shift >= 20) {
+      return renderCapillarySvg(
+        `Simulated Capillary Trace — ${best.name} (+${shift} bp M13F/pig-tail shift)`,
+        [
+          { label: "-10 bp", peak_bp: wt - 10 },
+          { label: "-2 bp", peak_bp: wt - 2 },
+          { label: "WT", peak_bp: wt },
+          { label: "+5 bp", peak_bp: wt + 5 },
+        ]
+      );
+    }
+    return renderGelSvg(
+      `Virtual Genotyping Gel — ${best.name} (WT ${best.product_size} bp)`,
+      [
+        { label: "Ladder", bands: [100, 200, 300, 400, 500, 700, 1000], isLadder: true },
+        { label: "WT", bands: [best.product_size] },
+        { label: "-10 bp", bands: [Math.max(50, best.product_size - 10)] },
+        { label: "-2 bp", bands: [Math.max(50, best.product_size - 2)] },
+        { label: "+10 bp", bands: [best.product_size + 10] },
+      ]
+    );
+  }
+  return "";
+}
+
+function renderTable(t) {
+  const head = t.columns.map((c) => `<th>${esc(c)}</th>`).join("");
+  const rows = t.rows
+    .map((r) => "<tr>" + r.map((c, i) => `<td class="${i === 0 || (typeof c === "string" && c.length > 26) ? "txt" : ""}">${esc(c)}</td>`).join("") + "</tr>")
+    .join("");
+  return `<h2 class="sec">${esc(t.title)}</h2><div class="wrap"><table class="data"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderPair(p, idx) {
   const flag = p.specific
     ? `<span class="flag ok">specific</span>`
     : `<span class="flag no">cross-amplifies</span>`;
-  const junction = p.spans_junction != null ? `<span class="flag neutral">spans junction ${p.spans_junction}</span>` : "";
+  const junction = p.spans_junction != null ? `<span class="flag neutral">spans junction ${esc(p.spans_junction)}</span>` : "";
+  let dsBadge = "";
+  if (p.dual_strain) {
+    const cls = p.dual_strain.status === "INVARIANT" ? "ok" : (p.dual_strain.status === "SIZE_SHIFT" ? "warn" : "no");
+    dsBadge = `<span class="flag ${cls}" title="${esc(p.dual_strain.verdict)}">TU×AB ${esc(p.dual_strain.status)}</span>`;
+  }
+  const smBadge = p.softmask_pct > 0 ? `<span class="flag warn">repeat ${esc(p.softmask_pct)}%</span>` : "";
   const terms = Object.entries(p.penalty_terms || {})
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-    .map(([k, v]) => `<tr><td>${esc(k)}</td><td style="text-align:right">${v.toFixed(2)}</td></tr>`)
+    .map(([k, v]) => `<tr><td>${esc(k)}</td><td style="text-align:right">${Number(v).toFixed(2)}</td></tr>`)
     .join("");
-  return `<div class="card">
-    <div class="top"><span class="nm">${esc(p.name)}</span>
-      <span class="sz">${p.product_size} bp · ΔTm ${p.tm_diff} · dimer ${p.hetero_dimer_dg}</span>
-      ${flag}${junction}<span class="sz" style="margin-left:auto">penalty ${p.penalty}</span></div>
+  const selCls = idx === activePairIdx ? " selected" : "";
+  return `<div class="card${selCls}" data-pair-card="${idx}">
+    <div class="top" data-select-pair="${idx}"><span class="nm">${esc(p.name)}</span>
+      <span class="sz">${esc(p.product_size)} bp · ΔTm ${esc(p.tm_diff)} · dimer ${esc(p.hetero_dimer_dg)}</span>
+      ${flag}${junction}${dsBadge}${smBadge}
+      <button type="button" class="copymini" data-copy-pair="${idx}" style="margin-left:auto">Copy F/R</button>
+      <span class="sz">penalty ${esc(p.penalty)}</span></div>
     <div class="body">
       <div class="oligo"><span class="dir">F</span><span class="seq">${oligoSeq(p.forward, p.forward_tail_len, p.forward_tail_light, p.forward_tail_dark)}</span>
-        <span class="num">${p.forward_len} nt${tailChip(p.forward_tail, p.forward_tail_light, p.forward_tail_dark)} · ${p.forward_tm}°C · ${p.forward_gc}% · ${esc(p.forward_pos)}</span></div>
+        <span class="num">${esc(p.forward_len)} nt${tailChip(p.forward_tail, p.forward_tail_light, p.forward_tail_dark)} · ${esc(p.forward_tm)}°C · ${esc(p.forward_gc)}% · ${esc(p.forward_pos)}</span></div>
       <div class="oligo"><span class="dir">R</span><span class="seq">${oligoSeq(p.reverse, p.reverse_tail_len, p.reverse_tail_light, p.reverse_tail_dark)}</span>
-        <span class="num">${p.reverse_len} nt${tailChip(p.reverse_tail, p.reverse_tail_light, p.reverse_tail_dark)} · ${p.reverse_tm}°C · ${p.reverse_gc}% · ${esc(p.reverse_pos)}</span></div>
+        <span class="num">${esc(p.reverse_len)} nt${tailChip(p.reverse_tail, p.reverse_tail_light, p.reverse_tail_dark)} · ${esc(p.reverse_tm)}°C · ${esc(p.reverse_gc)}% · ${esc(p.reverse_pos)}</span></div>
       ${p.notes?.length ? `<ul class="notes">${p.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
       ${terms ? `<details class="terms"><summary>why this ranking</summary><table>${terms}</table></details>` : ""}
     </div></div>`;
 }
 
 function render(r) {
+  if (!r) {
+    placeholder.hidden = false;
+    out.hidden = true;
+    return;
+  }
+  placeholder.hidden = true;
+  out.hidden = false;
   if (!r.ok) {
     out.innerHTML = `<div class="msg bad">${esc(r.error)}</div>`;
     return;
   }
-  const parts = [];
-  for (const w of r.warnings || []) parts.push(`<div class="msg warn">${esc(w)}</div>`);
-  if (r.pairs?.length === 0 && r.diagnosis) parts.push(`<div class="msg warn"><strong>No pair satisfied the constraints.</strong>\n${esc(r.diagnosis)}</div>`);
 
+  const parts = [];
+  // Sticky export toolbar at the top
+  const statBits = [];
+  if (r.stats?.template_length) statBits.push(`${Number(r.stats.template_length).toLocaleString()} bp`);
+  if (r.stats?.softmask_bases) statBits.push(`${r.stats.softmask_bases} repeat bp masked`);
+  if (r.stats?.masked_variant_positions) statBits.push(`${r.stats.masked_variant_positions} variant bp masked`);
+  parts.push(`<div class="actionbar">
+    <button class="primary" data-dl="copy">Copy uppercase primers</button>
+    <button data-dl="tsv">TSV</button>
+    ${r.idt_plate ? `<button data-dl="idt">IDT 96-well Plate</button>` : ""}
+    ${r.crispresso_sheet ? `<button data-dl="crispresso">CRISPResso2 TSV</button>` : ""}
+    ${r.order_sheet ? `<button data-dl="order">${r.mode === "hcr" ? "IDT oPool TSV" : "Order sheet"}</button>` : ""}
+    <button data-dl="json">JSON</button>
+    <span class="stats">${esc(statBits.join(" · "))}</span>
+  </div>`);
+
+  for (const w of r.warnings || []) parts.push(`<div class="msg warn">${esc(w)}</div>`);
+  if (r.extra?.mask_notes?.length) {
+    parts.push(`<div class="msg info">${esc(r.extra.mask_notes.join("\n"))}</div>`);
+  }
+  if (r.pairs?.length === 0 && r.diagnosis) {
+    parts.push(`<div class="msg warn"><strong>No design satisfied all constraints.</strong>\n${esc(r.diagnosis)}</div>`);
+  }
+
+  // Interactive SVG locus map & virtual gel / capillary trace
+  const mapSvg = renderLocusMap(r, activePairIdx);
+  const prevSvg = renderAssayPreview(r, activePairIdx);
+  if (mapSvg || prevSvg) {
+    parts.push(`<div class="vizgrid">${mapSvg}${prevSvg}</div>`);
+  }
+
+  // Bench PCR setup strip
+  if (r.pcr_setup) {
+    const ps = r.pcr_setup;
+    parts.push(`<div class="setupbox">
+      <strong>Bench PCR Setup</strong>
+      <span class="ta">Taq Ta ≈ ${esc(ps.ta_taq_c)}°C (${esc(ps.extension_taq_s)}s ext)</span>
+      <span class="ta">Q5 Ta ≈ ${esc(ps.ta_q5_c)}°C (${esc(ps.extension_q5_s)}s ext)</span>
+      <span class="ta">Phusion Ta ≈ ${esc(ps.ta_phusion_c)}°C</span>
+      ${ps.primer_mix ? `<span style="color:var(--ink-soft)">${esc(ps.primer_mix)}</span>` : ""}
+    </div>`);
+  }
+
+  // Primer pair cards
   if (r.pairs?.length) {
     const tailed = r.pairs.some((p) => p.forward_tail || p.reverse_tail);
     const hint = tailed
-      ? `<p class="tailhint">Lower case marks the 5' tail — it does not anneal, and the Tm, GC and position shown are for the upper-case portion only.</p>`
-      : "";
-    parts.push(`<h2 class="sec">${r.pairs.length} pair${r.pairs.length > 1 ? "s" : ""}</h2>${hint}<div class="cards">${r.pairs.map(renderPair).join("")}</div>`);
+      ? `<p class="tailhint">Lower case marks the 5′ tail (Tm/GC/position reflect the upper-case annealing sequence). Copy buttons emit ready-to-order UPPERCASE oligos.</p>`
+      : `<p class="tailhint">Click any pair card to highlight it on the locus map and virtual gel above.</p>`;
+    parts.push(`<h2 class="sec">${r.pairs.length} pair${r.pairs.length > 1 ? "s" : ""}</h2>${hint}<div class="cards">${r.pairs.map((p, idx) => renderPair(p, idx)).join("")}</div>`);
   }
-  for (const t of r.tables || []) parts.push(renderTable(t));
-  if (r.order_sheet) {
-    parts.push(`<h2 class="sec">Order sheet — ${esc(r.order_scheme || "")}</h2><pre class="report">${esc(r.order_sheet)}</pre>`);
-    for (const n of r.order_notes || []) parts.push(`<div class="msg warn" style="margin-top:8px">${esc(n)}</div>`);
-  }
-  if (r.report) parts.push(`<h2 class="sec">Full report</h2><pre class="report">${esc(r.report)}</pre>`);
 
-  parts.push(`<div class="dl">
-    <button data-dl="tsv">Download TSV</button>
-    <button data-dl="json">Download JSON</button>
-    ${r.order_sheet ? `<button data-dl="order">Download order sheet</button>` : ""}
-    <button data-dl="copy">Copy primers</button></div>`);
+  // For dCAPS mode: highlight Natural 0-mismatch CAPS table FIRST if found!
+  const tables = (r.tables || []).slice();
+  if (r.mode === "dcaps" && tables.length > 1 && /Natural CAPS/i.test(tables[1].title)) {
+    const capsTbl = tables.splice(1, 1)[0];
+    parts.push(`<div class="msg good"><strong>Natural CAPS/RFLP site found (0 primer mismatches needed)!</strong> Prefer these standard primers over engineered dCAPS mismatches whenever the enzyme is on hand.</div>`);
+    parts.push(renderTable(capsTbl));
+  }
+  for (const t of tables) parts.push(renderTable(t));
+
+  if (r.order_sheet) {
+    parts.push(`<h2 class="sec">${r.mode === "hcr" ? "IDT oPool order sheet" : "Order sheet"} — ${esc(r.order_scheme || "")}</h2><pre class="report">${esc(r.order_sheet)}</pre>`);
+    for (const n of r.order_notes || []) parts.push(`<div class="msg info" style="margin-top:8px">${esc(n)}</div>`);
+  }
+  if (r.report) {
+    parts.push(`<details class="adv" open><summary>Full text report</summary><pre class="report">${esc(r.report)}</pre></details>`);
+  }
   out.innerHTML = parts.join("");
 }
 
@@ -594,23 +1669,65 @@ function download(name, text, type = "text/plain") {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+async function copyText(txt, btn, fallbackName) {
+  const prev = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(txt);
+    btn.textContent = "Copied!";
+    setTimeout(() => (btn.textContent = prev), 1400);
+  } catch {
+    download(fallbackName, txt);
+  }
+}
+
 document.addEventListener("click", async (ev) => {
   const runBtn = ev.target.closest("button.go[data-run]");
   if (runBtn) return runMode(runBtn.dataset.run, runBtn);
 
+  const subBtn = ev.target.closest(".subtabs button[data-sub]");
+  if (subBtn) {
+    selectSubMode(activeTab, subBtn.dataset.sub);
+    return;
+  }
+
+  const copyPair = ev.target.closest("button[data-copy-pair]");
+  if (copyPair) {
+    ev.stopPropagation();
+    const res = tabResults[currentRunMode()];
+    const p = res?.pairs?.[parseInt(copyPair.dataset.copyPair, 10)];
+    if (p) {
+      const txt = `${p.name}_F\t${p.forward_ordered || p.forward.toUpperCase()}\n${p.name}_R\t${p.reverse_ordered || p.reverse.toUpperCase()}`;
+      await copyText(txt, copyPair, `${p.name}_primers.txt`);
+    }
+    return;
+  }
+
+  const selCard = ev.target.closest("[data-select-pair]");
+  if (selCard) {
+    const idx = parseInt(selCard.dataset.selectPair, 10);
+    const res = tabResults[currentRunMode()];
+    if (res && !Number.isNaN(idx) && idx !== activePairIdx) {
+      activePairIdx = idx;
+      render(res);
+    }
+    return;
+  }
+
   const dl = ev.target.closest("button[data-dl]");
+  const lastResult = tabResults[currentRunMode()];
   if (dl && lastResult) {
     const kind = dl.dataset.dl;
-    const stamp = (lastResult.mode || "danioprime");
+    const stamp = lastResult.mode || "danioprime";
     if (kind === "tsv") download(`${stamp}_primers.tsv`, lastResult.tsv, "text/tab-separated-values");
     if (kind === "json") download(`${stamp}_result.json`, lastResult.json, "application/json");
     if (kind === "order") download(`${stamp}_order.tsv`, lastResult.order_sheet, "text/tab-separated-values");
+    if (kind === "idt") download(`${stamp}_idt_plate.tsv`, lastResult.idt_plate, "text/tab-separated-values");
+    if (kind === "crispresso") download(`${stamp}_crispresso2.tsv`, lastResult.crispresso_sheet, "text/tab-separated-values");
     if (kind === "copy") {
       const txt = (lastResult.pairs || [])
-        .map((p) => `${p.name}_F\t${p.forward}\n${p.name}_R\t${p.reverse}`)
-        .join("\n") || lastResult.tsv;
-      try { await navigator.clipboard.writeText(txt); dl.textContent = "Copied"; setTimeout(() => (dl.textContent = "Copy primers"), 1500); }
-      catch { download(`${stamp}_primers.txt`, txt); }
+        .map((p) => `${p.name}_F\t${p.forward_ordered || p.forward.toUpperCase()}\n${p.name}_R\t${p.reverse_ordered || p.reverse.toUpperCase()}`)
+        .join("\n") || lastResult.order_sheet || lastResult.tsv;
+      await copyText(txt, dl, `${stamp}_primers.txt`);
     }
     return;
   }
@@ -619,20 +1736,81 @@ document.addEventListener("click", async (ev) => {
   if (demo) return loadDemo(demo.dataset.demo, demo);
 
   const tab = ev.target.closest("nav.modes button");
-  if (tab) selectMode(tab.dataset.mode);
+  if (tab) selectTab(tab.dataset.tab);
 });
 
-function selectMode(mode) {
-  for (const b of document.querySelectorAll("nav.modes button"))
-    b.setAttribute("aria-selected", String(b.dataset.mode === mode));
-  for (const p of document.querySelectorAll(".pane[id^=pane-]"))
-    p.hidden = p.id !== `pane-${mode}`;
-  history.replaceState(null, "", `#${mode}`);
+// =========================================================================
+// Tabs, sub-tabs, and hash navigation
+// =========================================================================
+const TAB_LIST = [
+  ["genotype", "Genotype"],
+  ["point", "Point Edit"],
+  ["qpcr", "qPCR"],
+  ["probes", "In Situ / HCR"],
+  ["junction", "Knock-in"],
+  ["multiplex", "Multiplex"],
+  ["migrate", "Migrate"],
+  ["batch", "Batch 96"],
+  ["design", "Design"],
+  ["check", "Check"],
+];
+
+function selectSubMode(tab, sub) {
+  saveTabOverrides(currentRunMode());
+  activeSub[tab] = sub;
+  const pane = $(`pane-${tab}`);
+  for (const b of pane.querySelectorAll(".subtabs button[data-sub]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.sub === sub));
+  }
+  for (const sp of pane.querySelectorAll(".subpane")) {
+    sp.hidden = sp.id !== `sub-${sub}`;
+  }
+  history.replaceState(null, "", `#${sub}`);
+  restoreTabOverrides(currentRunMode());
+  activePairIdx = 0;
+  render(tabResults[currentRunMode()] || null);
 }
 
+function selectTab(tab, forcedSub) {
+  saveTabOverrides(currentRunMode());
+  activeTab = tab;
+  if (forcedSub && (tab === "point" || tab === "probes")) activeSub[tab] = forcedSub;
+  for (const b of document.querySelectorAll("nav.modes button")) {
+    b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+  }
+  for (const p of document.querySelectorAll(".pane[id^=pane-]")) {
+    p.hidden = p.id !== `pane-${tab}`;
+  }
+  if (tab === "point" || tab === "probes") {
+    const sub = activeSub[tab];
+    const pane = $(`pane-${tab}`);
+    for (const b of pane.querySelectorAll(".subtabs button[data-sub]")) {
+      b.setAttribute("aria-pressed", String(b.dataset.sub === sub));
+    }
+    for (const sp of pane.querySelectorAll(".subpane")) {
+      sp.hidden = sp.id !== `sub-${sub}`;
+    }
+  }
+  $("shared-options").hidden = tab === "check";
+  history.replaceState(null, "", `#${currentRunMode()}`);
+  restoreTabOverrides(currentRunMode());
+  activePairIdx = 0;
+  render(tabResults[currentRunMode()] || null);
+}
+
+function applyHash() {
+  const h = location.hash.replace(/^#/, "").toLowerCase();
+  if (h === "dcaps" || h === "arms") return selectTab("point", h);
+  if (h === "insitu" || h === "hcr") return selectTab("probes", h);
+  if (TAB_LIST.some(([k]) => k === h)) return selectTab(h);
+  selectTab("genotype");
+}
+window.addEventListener("hashchange", applyHash);
+
+// =========================================================================
+// Bundled Examples & File Inputs
+// =========================================================================
 async function fetchExample(name) {
-  // Generated by web/build_site.py from examples/, and checked in CI, so the
-  // demo can never drift from the dataset the repository ships.
   const bundled = globalThis.DP_EXAMPLES?.[name];
   if (bundled) return bundled;
   const r = await fetch(EXAMPLES + name);
@@ -640,65 +1818,141 @@ async function fetchExample(name) {
   return r.text();
 }
 
+$("var-demo").addEventListener("click", async () => {
+  $("var-text").value = await fetchExample("strain_variants.vcf");
+  $("var-strain").value = "TU, AB";
+  updateBadges();
+});
+$("var-clear").addEventListener("click", () => {
+  $("var-text").value = "";
+  $("var-secondary").value = "";
+  $("var-strain").value = "";
+  updateBadges();
+});
+
 async function loadDemo(mode, btn) {
   const was = btn.textContent;
   btn.textContent = "loading…";
   try {
     if (mode === "design") {
-      // Real sequence: 1 kb of Danio rerio chr18 at myo7aa (danRer11), with the
-      // target set over the real RefSeq exon it contains. No avoid panel,
-      // because the synthetic ohnolog is not myo7aa's and pairing them would
-      // be a lie about what the discrimination is doing.
       $("x-template").value = await fetchExample("myo7aa_locus.fa");
-      $("x-avoid").value = ""; $("x-targets").value = "591-767";
-    } else if (mode === "genotype" || mode === "dcaps") {
+      $("x-avoid").value = "";
+      $("x-targets").value = "591-767";
+    } else if (mode === "genotype") {
+      const [a, b, vcf] = await Promise.all([
+        fetchExample("demogenea_locus.fa"),
+        fetchExample("demogeneb_locus.fa"),
+        fetchExample("strain_variants.vcf"),
+      ]);
+      $("g-template").value = a;
+      $("g-avoid").value = b;
+      $("g-targets").value = "1700-1800";
+      $("g-preset").value = "genotyping-gel";
+      $("var-text").value = vcf;
+      $("var-strain").value = "TU";
+      updateBadges();
+    } else if (mode === "dcaps") {
       const [a, b] = await Promise.all([fetchExample("demogenea_locus.fa"), fetchExample("demogeneb_locus.fa")]);
-      if (mode === "genotype") {
-        $("g-template").value = a; $("g-avoid").value = b;
-        $("g-targets").value = "1700-1800";
-        $("g-preset").value = "genotyping-gel";
-      } else {
-        $("d-template").value = a; $("d-pos").value = 1768; $("d-base").value = "C";
-        $("d-preset").value = "genotyping-gel";
-        for (const [k, v] of [["min_product_size", 150], ["max_product_size", 450]])
-          $(`adv-${k}`).value = v;
-      }
+      $("d-template").value = a;
+      $("d-avoid").value = b;
+      $("d-pos").value = 1768;
+      $("d-base").value = "C";
+      $("d-preset").value = "genotyping-gel";
+      setModeOverrides("dcaps", { min_product_size: 150, max_product_size: 450 });
+    } else if (mode === "arms") {
+      const [a, b] = await Promise.all([fetchExample("demogenea_locus.fa"), fetchExample("demogeneb_locus.fa")]);
+      $("a-template").value = a;
+      $("a-avoid").value = b;
+      $("a-pos").value = 1768;
+      $("a-base").value = "C";
+      $("a-preset").value = "genotyping-gel";
+      setModeOverrides("arms", { max_product_size: 600 });
     } else if (mode === "insitu") {
       const [a, b] = await Promise.all([fetchExample("demogenea_transcript.fa"), fetchExample("demogeneb_transcript.fa")]);
-      $("i-template").value = a; $("i-avoid").value = b;
+      $("i-template").value = a;
+      $("i-avoid").value = b;
       $("i-scheme").value = "riboprobe-dual-t7-sp6";
       $("i-scheme").dispatchEvent(new Event("change"));
       $("i-preset").value = "insitu-probe";
-      for (const [k, v] of [["min_product_size", 400], ["opt_product_size", 500], ["max_product_size", 700]])
-        $(`adv-${k}`).value = v;
+      setModeOverrides("insitu", { min_product_size: 400, opt_product_size: 500, max_product_size: 700 });
+    } else if (mode === "hcr") {
+      const [a, b] = await Promise.all([fetchExample("demogenea_transcript.fa"), fetchExample("demogeneb_transcript.fa")]);
+      $("h-template").value = a;
+      $("h-avoid").value = b;
+      $("h-amp").value = "B1";
+      $("h-max").value = 15;
+      $("h-pool").value = "demogenea_B1";
     } else if (mode === "qpcr") {
       const [a, b] = await Promise.all([fetchExample("demogenea_transcript.fa"), fetchExample("demogeneb_transcript.fa")]);
-      $("q-template").value = a; $("q-avoid").value = b; $("q-junctions").value = "210, 540";
+      $("q-template").value = a;
+      $("q-avoid").value = b;
+      $("q-junctions").value = "210, 540";
       $("q-preset").value = "qpcr";
+    } else if (mode === "junction") {
+      const [a, cas] = await Promise.all([fetchExample("demogenea_locus.fa"), fetchExample("reporter_cassette.fa")]);
+      $("j-template").value = a;
+      $("j-cassette").value = cas;
+      $("j-insert").value = 1768;
+      $("j-harm").value = 48;
+      $("j-preset").value = "genotyping-gel";
+    } else if (mode === "multiplex") {
+      const [m, a, b] = await Promise.all([
+        fetchExample("myo7aa_locus.fa"),
+        fetchExample("demogenea_locus.fa"),
+        fetchExample("demogeneb_locus.fa"),
+      ]);
+      $("m-template").value = `${m.trim()}\n\n${a.trim()}\n\n${b.trim()}\n`;
+      $("m-targets").value = "myo7aa:591-767\ndemogenea_locus:1700-1800";
+      $("m-tails").value = "fluorescent";
+      $("m-preset").value = "genotyping-fluorescent";
+    } else if (mode === "migrate") {
+      const [a, b] = await Promise.all([fetchExample("demogenea_locus.fa"), fetchExample("demogeneb_locus.fa")]);
+      $("mi-template").value = a;
+      $("mi-avoid").value = b;
+      $("mi-primers").value =
+        "ex2_valid\tGTGGCTCATAACCTGTGATAG\tCTATCTGTATGCCGCGATG\t250\n" +
+        "ex2_broken_grcz12\tACGTACGTACGTACGTACGT\tTGCATGCATGCATGCATGCA\t240";
+    } else if (mode === "batch") {
+      const [m, a, b] = await Promise.all([
+        fetchExample("myo7aa_locus.fa"),
+        fetchExample("demogenea_locus.fa"),
+        fetchExample("demogeneb_locus.fa"),
+      ]);
+      $("b-template").value = `${m.trim()}\n\n${a.trim()}\n\n${b.trim()}\n`;
+      $("b-preset").value = "genotyping-gel";
     } else {
       $("c-primers").value = "R_conserved=CTATCTGTATGCCGCGATG\nF_unique=GTGGCTCATAACCTGTGATAG";
       $("c-avoid").value = await fetchExample("demogeneb_locus.fa");
     }
   } catch (err) {
-    alert(`Could not load the example: ${err.message}\n\nThe example files live beside this page in the repository; paste your own sequence instead.`);
+    alert(`Could not load example: ${err.message}`);
   } finally {
     btn.textContent = was;
   }
 }
 
-for (const [file, target] of [["i-file", "i-template"], ["g-file", "g-template"], ["g-avoidfile", "g-avoid"], ["q-file", "q-template"],
-                              ["d-file", "d-template"], ["x-file", "x-template"], ["c-avoidfile", "c-avoid"]]) {
+for (const [file, target] of [
+  ["g-file", "g-template"], ["g-avoidfile", "g-avoid"], ["q-file", "q-template"],
+  ["d-file", "d-template"], ["a-file", "a-template"], ["i-file", "i-template"],
+  ["i-avoidfile", "i-avoid"], ["h-file", "h-template"], ["j-file", "j-template"],
+  ["j-casfile", "j-cassette"], ["m-file", "m-template"], ["mi-file", "mi-template"],
+  ["b-file", "b-template"], ["x-file", "x-template"], ["c-avoidfile", "c-avoid"],
+  ["var-file", "var-text"], ["var-secfile", "var-secondary"],
+]) {
   $(file)?.addEventListener("change", async (ev) => {
     const f = ev.target.files?.[0];
-    if (f) $(target).value = await f.text();
+    if (f) {
+      $(target).value = await f.text();
+      updateBadges();
+    }
   });
 }
 
-const MODE_LIST = [["genotype", "Genotype"], ["qpcr", "qPCR"], ["dcaps", "dCAPS"], ["insitu", "In situ"], ["design", "Design"], ["check", "Check"]];
-$("tabs").innerHTML = MODE_LIST.map(([k, lbl], i) =>
-  `<button role="tab" data-mode="${k}" aria-selected="${i === 0}">${lbl}</button>`).join("");
+$("tabs").innerHTML = TAB_LIST.map(([k, lbl], i) =>
+  `<button role="tab" data-tab="${k}" aria-selected="${i === 0}">${lbl}</button>`
+).join("");
 document.querySelectorAll("button.go").forEach((b) => (b.disabled = true));
-selectMode(MODE_LIST.some(([k]) => `#${k}` === location.hash) ? location.hash.slice(1) : "genotype");
+applyHash();
 start();
 </script>
 </body>

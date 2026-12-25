@@ -23,13 +23,14 @@ from typing import Any
 from ..config import DesignParams
 from ..errors import DesignError
 from ..sequence import SeqRecord
+from ..specificity.external import blastn_sites, bowtie2_sites
 from ..specificity.paralog import (
     ParalogPanel,
     assess_pair,
     assess_primer,
     summarise_panel_amplicons,
 )
-from ..specificity.scan import PrimingRules
+from ..specificity.scan import BindingSite, PrimingRules, predict_amplicons
 from ..thermo.backend import get_backend
 from .candidate import CandidateSet, Primer, TemplateContext, enumerate_candidates
 from .pairing import PrimerPair, build_pairs, diversify, name_pairs, score_pair
@@ -53,6 +54,13 @@ class DesignRequest:
     softmask: IntervalSet = field(default_factory=IntervalSet)
     junctions: tuple[int, ...] = ()
     panel: ParalogPanel | None = None
+    #: Optional genome-wide aligner targets (CLI / server only).
+    blast_db: str | None = None
+    bowtie2_index: str | None = None
+    external_threads: int = 1
+    #: Genomic coordinates ``(chrom, start_0based, end_0based)`` of *template*
+    #: so the intended on-target site is not counted as an off-target hit.
+    target_locus: tuple[str, int, int] | None = None
     #: Require that a primer straddles an exon-exon junction: ``"forward"``,
     #: ``"reverse"``, or ``"either"`` (at least one of the two). Enforced as a
     #: hard constraint on the candidate pools rather than via the scoring
@@ -350,7 +358,185 @@ def run_design(request: DesignRequest, *, screen_top: int = 60) -> DesignResult:
         rev.primers.sort(key=lambda pr: pr.penalty)
 
     pairs = _build_pair_pool(fwd, rev, ctx, request, screen_top)
+    return run_design_finish(pairs, ctx, request, result)
 
+
+def _norm_contig(name: str) -> str:
+    low = name.strip().lower()
+    if low in {"chrm", "m", "mt"}:
+        return "mt"
+    return low[3:] if low.startswith("chr") and len(low) > 3 else low
+
+
+def _is_intended_site(
+    site: BindingSite,
+    primer: Primer,
+    target_locus: tuple[str, int, int] | None,
+) -> bool:
+    if target_locus is None:
+        return False
+    chrom, lo, hi = target_locus
+    if _norm_contig(site.subject) != _norm_contig(chrom):
+        return False
+    expected_start = lo + primer.start
+    expected_end = lo + primer.end
+    return (
+        site.mismatches == 0
+        and abs(site.start - expected_start) <= 2
+        and abs(site.end - expected_end) <= 2
+        and lo <= site.start < hi
+    )
+
+
+def _screen_pairs_external(
+    pairs: list[PrimerPair],
+    ctx: TemplateContext,
+    request: DesignRequest,
+) -> list[PrimerPair]:
+    """Screen candidate pairs against a whole-genome BLAST DB or Bowtie2 index."""
+    if not pairs or (not request.blast_db and not request.bowtie2_index):
+        return pairs
+
+    params = ctx.params
+    rules = request.priming_rules()
+    unique_seqs: dict[str, str] = {}
+    seq_to_id: dict[str, str] = {}
+    for pair in pairs:
+        for primer in (pair.forward, pair.reverse):
+            if primer.seq not in seq_to_id:
+                pid = f"p{len(seq_to_id)}"
+                seq_to_id[primer.seq] = pid
+                unique_seqs[pid] = primer.seq
+
+    sites_by_id: dict[str, list[BindingSite]] = {pid: [] for pid in unique_seqs}
+    aligner_names: list[str] = []
+    if request.blast_db:
+        aligner_names.append("blastn")
+        hits = blastn_sites(
+            unique_seqs,
+            request.blast_db,
+            threads=request.external_threads,
+            rules=rules,
+            conditions=params.conditions,
+            max_mismatches=params.priming_max_mismatches,
+        )
+        for pid, s in hits.items():
+            sites_by_id[pid].extend(s)
+    if request.bowtie2_index:
+        aligner_names.append("bowtie2")
+        hits = bowtie2_sites(
+            unique_seqs,
+            request.bowtie2_index,
+            threads=request.external_threads,
+            rules=rules,
+            conditions=params.conditions,
+            max_mismatches=params.priming_max_mismatches,
+        )
+        for pid, s in hits.items():
+            sites_by_id[pid].extend(s)
+
+    max_amp = max(params.max_product_size, 3000)
+    min_amp = min(50, params.min_product_size)
+    label = "+".join(aligner_names)
+
+    for pair in pairs:
+        f_id = seq_to_id[pair.forward.seq]
+        r_id = seq_to_id[pair.reverse.seq]
+        f_all = sites_by_id.get(f_id, [])
+        r_all = sites_by_id.get(r_id, [])
+
+        f_priming = [s for s in f_all if s.can_prime]
+        r_priming = [s for s in r_all if s.can_prime]
+
+        if request.target_locus is not None:
+            f_off = [s for s in f_priming if not _is_intended_site(s, pair.forward, request.target_locus)]
+            r_off = [s for s in r_priming if not _is_intended_site(s, pair.reverse, request.target_locus)]
+        else:
+            # Exclude at most one exact 0-mismatch site (the intended locus itself).
+            f_perfect = sum(1 for s in f_priming if s.mismatches == 0)
+            r_perfect = sum(1 for s in r_priming if s.mismatches == 0)
+            f_off_count = max(0, len(f_priming) - min(1, f_perfect))
+            r_off_count = max(0, len(r_priming) - min(1, r_perfect))
+            f_off = f_priming[:f_off_count]
+            r_off = r_priming[:r_off_count]
+
+        pair.forward.offtarget_sites = len(f_off)
+        pair.reverse.offtarget_sites = len(r_off)
+
+        amps = predict_amplicons(
+            {"F": f_priming, "R": r_priming},
+            min_size=min_amp,
+            max_size=max_amp,
+            require_priming=True,
+        )
+        off_amps = []
+        skipped_intended = False
+        for amp in amps:
+            if request.target_locus is not None:
+                chrom, lo, hi = request.target_locus
+                if (
+                    _norm_contig(amp.subject) == _norm_contig(chrom)
+                    and lo <= amp.forward_site.start
+                    and amp.reverse_site.end <= hi
+                    and abs(amp.size - pair.product_size) <= 2
+                    and amp.forward_site.mismatches == 0
+                    and amp.reverse_site.mismatches == 0
+                ):
+                    continue
+            elif (
+                not skipped_intended
+                and amp.forward_primer == "F"
+                and amp.reverse_primer == "R"
+                and amp.forward_site.mismatches == 0
+                and amp.reverse_site.mismatches == 0
+                and abs(amp.size - pair.product_size) <= 2
+            ):
+                skipped_intended = True
+                continue
+            off_amps.append(amp)
+
+        pair.offtarget_amplicons = summarise_panel_amplicons(off_amps)
+        if pair.offtarget_amplicons:
+            subjects = sorted({a["subject"] for a in pair.offtarget_amplicons})
+            pair.notes.append(
+                f"{label}: {len(pair.offtarget_amplicons)} predicted off-target amplicon(s) "
+                f"on {', '.join(subjects[:4])}"
+            )
+        else:
+            pair.notes.append(f"{label}: no off-target amplicon predicted")
+
+        score_primer(pair.forward, ctx)
+        score_primer(pair.reverse, ctx)
+        score_pair(pair, ctx)
+
+    pairs.sort(key=lambda pr: pr.penalty)
+    return pairs
+
+
+def _apply_external_screen(
+    pairs: list[PrimerPair],
+    ctx: TemplateContext,
+    request: DesignRequest,
+    result: DesignResult,
+) -> list[PrimerPair]:
+    if not pairs or (not request.blast_db and not request.bowtie2_index):
+        return pairs
+    pairs = _screen_pairs_external(pairs, ctx, request)
+    result.stats["external_aligner"] = (
+        "blastn+bowtie2"
+        if request.blast_db and request.bowtie2_index
+        else ("blastn" if request.blast_db else "bowtie2")
+    )
+    return pairs
+
+
+def _build_and_score_final_pairs(
+    pairs: list[PrimerPair],
+    ctx: TemplateContext,
+    request: DesignRequest,
+    result: DesignResult,
+) -> list[PrimerPair]:
+    params = ctx.params
     if request.panel and pairs:
         kept: list[PrimerPair] = []
         for pair in pairs:
@@ -385,8 +571,18 @@ def run_design(request: DesignRequest, *, screen_top: int = 60) -> DesignResult:
         pairs = kept
         pairs.sort(key=lambda pr: pr.penalty)
 
-    result.pairs = name_pairs(pairs[: params.max_pairs], request.name)
+    pairs = _apply_external_screen(pairs, ctx, request, result)
+    return pairs
 
+
+def run_design_finish(
+    pairs: list[PrimerPair],
+    ctx: TemplateContext,
+    request: DesignRequest,
+    result: DesignResult,
+) -> DesignResult:
+    pairs = _build_and_score_final_pairs(pairs, ctx, request, result)
+    result.pairs = name_pairs(pairs[: ctx.params.max_pairs], request.name)
     if not result.pairs:
         result.warnings.append(result.diagnosis())
     return result

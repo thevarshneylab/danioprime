@@ -32,6 +32,7 @@ from .bgzf import BgzfReader
 from .sources import (
     LocalFile,
     VariantSource,
+    assembly_warning,
     cache_dir,
     get_source,
     normalise_assembly,
@@ -219,6 +220,10 @@ def fetch_region(
         data_url, index_url = resolved.data_url, resolved.index_url
         assembly, source_name, citation = resolved.assembly, resolved.name, resolved.citation
 
+    if template_assembly:
+        warn = assembly_warning(template_assembly)
+        if warn:
+            notes.append(warn)
     if template_assembly and assembly_verified:
         wanted = normalise_assembly(template_assembly)
         have = normalise_assembly(assembly)

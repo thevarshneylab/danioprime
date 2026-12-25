@@ -28,14 +28,18 @@ from .annotation.gtf import (
     guess_ohnolog_symbol,
     read_annotation,
 )
-from .assays.dcaps import design_dcaps
+from .assays.arms import design_arms
+from .assays.dcaps import design_caps, design_dcaps
 from .assays.enzymes import DEFAULT_ENZYMES, load_enzymes
 from .assays.genotyping import (
     DEFAULT_EXPECTED_INDELS,
     design_genotyping,
     design_junction_pcr,
 )
+from .assays.hcr import HCR_AMPLIFIERS, design_hcr_probes
 from .assays.insitu import design_insitu
+from .assays.migrate import audit_primer_pairs, parse_primer_pairs_text
+from .assays.multiplex import MultiplexLocus, design_multiplex
 from .assays.qpcr import design_qpcr
 from .assays.tails import (
     RIBOPROBE_SCHEMES,
@@ -45,9 +49,9 @@ from .assays.tails import (
 )
 from .config import PRESET_DESCRIPTIONS, DesignParams, get_preset
 from .design.pipeline import DesignRequest, DesignResult, run_design
-from .design.regions import IntervalSet, parse_interval
+from .design.regions import Interval, IntervalSet, parse_interval
 from .errors import DanioPrimeError, RegionError
-from .genome.remote import PROVIDERS
+from .genome.remote import PROVIDERS, ZEBRAFISH_ASSEMBLIES
 from .report.colour import should_colour
 from .report.writers import (
     emit,
@@ -55,6 +59,8 @@ from .report.writers import (
     render_order_sequence,
     summarise_iterable,
     write_bed,
+    write_crispresso_sheet,
+    write_idt_plate,
     write_json,
     write_order_sheet,
     write_tsv,
@@ -62,6 +68,7 @@ from .report.writers import (
 from .sequence import (
     IndexedFasta,
     SeqRecord,
+    _apply_softmask_case,
     load_sequence,
     read_fasta,
     soft_mask_runs,
@@ -71,6 +78,7 @@ from .specificity.external import available_aligners
 from .specificity.paralog import ParalogPanel, assess_pair, assess_primer
 from .thermo.backend import BACKEND_NAMES, primer3_available
 from .thermo.nn import SaltConditions
+from .variants.dual_strain import compare_strain_loci
 from .variants.remote import clear_index_cache, describe_sources, fetch_region
 from .variants.sources import VARIANT_SOURCES
 from .variants.vcf import load_mask, summarise
@@ -97,7 +105,13 @@ def _add_template_args(p: argparse.ArgumentParser) -> None:
     g.add_argument(
         "--respect-softmask",
         action="store_true",
-        help="penalise primers overlapping lower-case (repeat-masked) template bases",
+        default=True,
+        help="penalise primers overlapping lower-case (repeat-masked) template bases (default: on)",
+    )
+    g.add_argument(
+        "--ignore-softmask",
+        action="store_true",
+        help="disable repeat soft-masking penalty/filtering on lower-case template bases",
     )
 
 
@@ -154,6 +168,20 @@ def _add_specificity_args(p: argparse.ArgumentParser) -> None:
     )
     g.add_argument("--seed-length", type=int, default=12, help="k-mer seed length for seeded scans")
     g.add_argument(
+        "--blast-db",
+        help="BLAST nucleotide database prefix for whole-genome off-target screening (`blastn`)",
+    )
+    g.add_argument(
+        "--bowtie2-index",
+        help="Bowtie2 index prefix for whole-genome off-target screening (`bowtie2`)",
+    )
+    g.add_argument(
+        "--threads",
+        type=int,
+        default=1,
+        help="CPU threads passed to external aligners (--blast-db / --bowtie2-index)",
+    )
+    g.add_argument(
         "--allow-paralog-amplicon",
         action="store_true",
         help="report pairs predicted to co-amplify the panel instead of discarding them",
@@ -176,6 +204,11 @@ def _add_variant_args(p: argparse.ArgumentParser) -> None:
     g = p.add_argument_group("strain variants")
     g.add_argument("--variants", help="local VCF or BED of known variants to avoid")
     g.add_argument(
+        "--secondary-strain",
+        help="homologous locus FASTA from a second zebrafish strain (e.g. GRCz13ab alongside "
+        "GRCz12tu) for automatic Dual-Strain TU x AB divergence masking",
+    )
+    g.add_argument(
         "--variant-source",
         choices=sorted(VARIANT_SOURCES),
         help="published variant set to query by region instead of a local file "
@@ -191,7 +224,7 @@ def _add_variant_args(p: argparse.ArgumentParser) -> None:
     g.add_argument(
         "--assembly",
         help="assembly your template coordinates are on (danRer11/GRCz11, "
-        "GRCz12tu, ...). Required with --variant-source: a mismatch is refused, "
+        "GRCz12tu, GRCz13ab, ...). Required with --variant-source: a mismatch is refused, "
         "because GRCz11 and GRCz12 coordinates are not transferable.",
     )
     g.add_argument(
@@ -240,6 +273,11 @@ def _add_output_args(p: argparse.ArgumentParser) -> None:
     g.add_argument("--tsv-out", help="also write the pair table here")
     g.add_argument("--bed-out", help="also write primer footprints as BED here")
     g.add_argument("--order-out", help="also write an oligo order sheet here")
+    g.add_argument("--idt-plate-out", help="also write an IDT 96-well plate bulk-order TSV here")
+    g.add_argument(
+        "--crispresso-out",
+        help="also write a CRISPResso2 / EditR reference-amplicon TSV here",
+    )
     g.add_argument(
         "--tails",
         choices=sorted(TAIL_SCHEMES),
@@ -454,12 +492,90 @@ def variant_sections(
 
 
 def softmask_for(record: SeqRecord, args: argparse.Namespace) -> IntervalSet:
-    if not getattr(args, "respect_softmask", False):
+    """Return repeat soft-mask intervals (enabled by default unless --ignore-softmask)."""
+    if getattr(args, "ignore_softmask", False):
         return IntervalSet()
-    from .design.regions import Interval
-
+    if not getattr(args, "respect_softmask", True):
+        return IntervalSet()
     runs = record.softmask or soft_mask_runs(record.seq)
     return IntervalSet(Interval(a, b) for a, b in runs)
+
+
+def resolve_secondary_strain(
+    args: argparse.Namespace, template: SeqRecord
+) -> tuple[IntervalSet, SeqRecord | None, Any]:
+    """Compare template against --secondary-strain (e.g. GRCz13ab vs GRCz12tu)."""
+    path = getattr(args, "secondary_strain", None)
+    if not path:
+        return IntervalSet(), None, None
+    sec = load_sequence(path)
+    comp = compare_strain_loci(template, sec)
+    sys.stderr.write(f"note: dual-strain comparison: {comp.summary()}\n")
+    for note in comp.notes:
+        sys.stderr.write(f"warning: {note}\n")
+    return comp.mask, sec, comp
+
+
+def resolve_target_locus(
+    args: argparse.Namespace, offset: int, length: int
+) -> tuple[str, int, int] | None:
+    """Genomic coordinates of the intended template, for excluding self-hits in BLAST/Bowtie2."""
+    chrom = getattr(args, "variant_chrom", None)
+    if not chrom and getattr(args, "region", None):
+        parsed_chrom, _ = parse_interval(args.region)
+        chrom = parsed_chrom
+    if not chrom:
+        return None
+    return (chrom, offset, offset + length)
+
+
+def dual_strain_sections(
+    result: DesignResult,
+    secondary: SeqRecord | None,
+    comp: Any,
+    params: DesignParams,
+) -> tuple[list[tuple[str, Sequence[str]]], dict[str, Any] | None]:
+    """Proof every returned primer pair against the secondary strain haplotype."""
+    if secondary is None or comp is None:
+        return [], None
+    from .variants.dual_strain import proof_pair_against_strain
+
+    proofs = []
+    for pair in result.pairs:
+        proof = proof_pair_against_strain(
+            pair.forward.seq,
+            pair.reverse.seq,
+            secondary,
+            expected_size=pair.product_size,
+            conditions=params.conditions,
+        )
+        proof["pair"] = pair.name
+        proofs.append(proof)
+
+    lines = [comp.summary()]
+    if proofs:
+        table = summarise_iterable(
+            [
+                {
+                    "pair": p["pair"],
+                    "status": p["status"],
+                    "2nd_size": p["product_size"] if p["product_size"] is not None else "-",
+                    "delta": (
+                        f"{p['size_delta']:+d}"
+                        if p.get("size_delta") is not None
+                        else "-"
+                    ),
+                    "verdict": p["verdict"],
+                }
+                for p in proofs
+            ],
+            ("pair", "status", "2nd_size", "delta", "verdict"),
+        )
+        lines.extend(table.splitlines())
+    return [("Dual-strain proofing:", lines)], {
+        "comparison": comp.to_dict(),
+        "pair_proofs": proofs,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -470,6 +586,7 @@ def write_outputs(
     args: argparse.Namespace,
     *,
     offset: int = 0,
+    template_seq: str | None = None,
     extra: dict[str, Any] | None = None,
     extra_sections: Sequence[tuple[str, Sequence[str]]] = (),
 ) -> None:
@@ -528,6 +645,14 @@ def write_outputs(
     if getattr(args, "order_out", None):
         plan = plan or reaction_plan(result.pairs, scheme=getattr(args, "tails", "none"))
         write_order_sheet(plan.oligos, args.order_out)
+    if getattr(args, "idt_plate_out", None):
+        plan = plan or reaction_plan(result.pairs, scheme=getattr(args, "tails", "none"))
+        write_idt_plate(plan.oligos, args.idt_plate_out)
+    if getattr(args, "crispresso_out", None):
+        if template_seq:
+            write_crispresso_sheet(result.pairs, template_seq, args.crispresso_out)
+        else:
+            sys.stderr.write("warning: --crispresso-out skipped (no template sequence available)\n")
 
 
 # --------------------------------------------------------------------------
@@ -538,6 +663,8 @@ def cmd_design(args: argparse.Namespace) -> int:
     template, offset = resolve_template(args)
     panel = resolve_panel(args)
     variants, variant_list, remote = resolve_all_variants(args, offset, len(template.seq))
+    strain_mask, secondary, comp = resolve_secondary_strain(args, template)
+    variants = variants.union(strain_mask)
 
     targets = IntervalSet.from_specs(args.target) if args.target else IntervalSet()
     excluded = IntervalSet.from_specs(args.exclude) if args.exclude else IntervalSet()
@@ -554,12 +681,25 @@ def cmd_design(args: argparse.Namespace) -> int:
         variants=variants,
         softmask=softmask_for(template, args),
         panel=panel,
+        blast_db=getattr(args, "blast_db", None),
+        bowtie2_index=getattr(args, "bowtie2_index", None),
+        external_threads=getattr(args, "threads", 1),
+        target_locus=resolve_target_locus(args, offset, len(template.seq)),
         name=args.name or template.name,
         context={"assay": "generic", "template_offset": offset},
     )
     result = run_design(request)
+    sections = variant_sections(variant_list, remote)
+    ds_sections, ds_extra = dual_strain_sections(result, secondary, comp, params)
+    sections.extend(ds_sections)
+    extra = {"dual_strain": ds_extra} if ds_extra else None
     write_outputs(
-        result, args, offset=offset, extra_sections=variant_sections(variant_list, remote)
+        result,
+        args,
+        offset=offset,
+        template_seq=template.seq,
+        extra=extra,
+        extra_sections=sections,
     )
     return 0 if result.pairs else 1
 
@@ -569,7 +709,14 @@ def cmd_genotype(args: argparse.Namespace) -> int:
     template, offset = resolve_template(args)
     panel = resolve_panel(args)
     variants, variant_list, remote = resolve_all_variants(args, offset, len(template.seq))
+    strain_mask, secondary, comp = resolve_secondary_strain(args, template)
+    variants = variants.union(strain_mask)
 
+    tails = getattr(args, "tails", "none")
+    is_fluor = (
+        getattr(args, "preset", None) == "genotyping-fluorescent"
+        or tails == "fluorescent"
+    )
     design = design_genotyping(
         template,
         params,
@@ -577,28 +724,60 @@ def cmd_genotype(args: argparse.Namespace) -> int:
         excluded=IntervalSet.from_specs(args.exclude) if args.exclude else IntervalSet(),
         panel=panel,
         variants=variants,
+        softmask=softmask_for(template, args),
         expected_indels=(
             tuple(args.expected_indel) if args.expected_indel else DEFAULT_EXPECTED_INDELS
         ),
+        tails=tails,
+        is_fluorescent=is_fluor,
+        blast_db=getattr(args, "blast_db", None),
+        bowtie2_index=getattr(args, "bowtie2_index", None),
+        external_threads=getattr(args, "threads", 1),
+        target_locus=resolve_target_locus(args, offset, len(template.seq)),
         name=args.name,
     )
     sections: list[tuple[str, Sequence[str]]] = []
     if design.allele_sizes:
-        table = summarise_iterable(
-            [
-                {
-                    "allele": r["allele"],
-                    "size": r["size"],
-                    "gel-resolvable": "yes" if r["resolvable_on_gel"] else "no",
-                }
-                for r in design.allele_sizes
-            ],
-            ("allele", "size", "gel-resolvable"),
-        )
+        has_shift = any(r.get("peak_size", r["size"]) != r["size"] for r in design.allele_sizes)
+        if has_shift:
+            table = summarise_iterable(
+                [
+                    {
+                        "allele": r["allele"],
+                        "amplicon": r["size"],
+                        "peak_bp": r["peak_size"],
+                        "gel-resolvable": "yes" if r["resolvable_on_gel"] else "no",
+                    }
+                    for r in design.allele_sizes
+                ],
+                ("allele", "amplicon", "peak_bp", "gel-resolvable"),
+            )
+        else:
+            table = summarise_iterable(
+                [
+                    {
+                        "allele": r["allele"],
+                        "size": r["size"],
+                        "gel-resolvable": "yes" if r["resolvable_on_gel"] else "no",
+                    }
+                    for r in design.allele_sizes
+                ],
+                ("allele", "size", "gel-resolvable"),
+            )
         sections.append(("Predicted allele sizes (best pair):", table.splitlines()))
     sections.extend(variant_sections(variant_list, remote))
+    ds_sections, ds_extra = dual_strain_sections(design.result, secondary, comp, params)
+    sections.extend(ds_sections)
+    extra = design.to_dict()
+    if ds_extra:
+        extra["dual_strain"] = ds_extra
     write_outputs(
-        design.result, args, offset=offset, extra=design.to_dict(), extra_sections=sections
+        design.result,
+        args,
+        offset=offset,
+        template_seq=template.seq,
+        extra=extra,
+        extra_sections=sections,
     )
     return 0 if design.pairs else 1
 
@@ -652,6 +831,9 @@ def cmd_qpcr(args: argparse.Namespace) -> int:
             )
 
     variants, _variant_list, _remote = resolve_all_variants(args, offset, len(template.seq))
+    strain_mask, secondary, comp = resolve_secondary_strain(args, template)
+    variants = variants.union(strain_mask)
+
     design = design_qpcr(
         template,
         params,
@@ -661,7 +843,11 @@ def cmd_qpcr(args: argparse.Namespace) -> int:
         junction_flank=args.junction_flank,
         panel=panel,
         variants=variants,
+        softmask=softmask_for(template, args),
         min_protective_intron=args.min_protective_intron,
+        blast_db=getattr(args, "blast_db", None),
+        bowtie2_index=getattr(args, "bowtie2_index", None),
+        external_threads=getattr(args, "threads", 1),
         name=args.name,
     )
     sections: list[tuple[str, Sequence[str]]] = []
@@ -674,7 +860,18 @@ def cmd_qpcr(args: argparse.Namespace) -> int:
             ("pair", "gDNA protection", "mechanism"),
         )
         sections.append(("Genomic-DNA protection:", table.splitlines()))
-    write_outputs(design.result, args, extra=design.to_dict(), extra_sections=sections)
+    ds_sections, ds_extra = dual_strain_sections(design.result, secondary, comp, params)
+    sections.extend(ds_sections)
+    extra = design.to_dict()
+    if ds_extra:
+        extra["dual_strain"] = ds_extra
+    write_outputs(
+        design.result,
+        args,
+        template_seq=template.seq,
+        extra=extra,
+        extra_sections=sections,
+    )
     return 0 if design.pairs else 1
 
 
@@ -682,6 +879,27 @@ def cmd_dcaps(args: argparse.Namespace) -> int:
     params = resolve_params(args)
     template, offset = resolve_template(args)
     enzymes = load_enzymes(args.enzymes) if args.enzymes else DEFAULT_ENZYMES
+    panel = resolve_panel(args)
+    variants, _variant_list, _remote = resolve_all_variants(args, offset, len(template.seq))
+    strain_mask, _secondary, _comp = resolve_secondary_strain(args, template)
+    variants = variants.union(strain_mask)
+    softmask = softmask_for(template, args)
+    bystanders = tuple(pos - 1 for pos in (getattr(args, "bystander", None) or ()))
+
+    caps_assays = design_caps(
+        template,
+        args.variant - 1,
+        args.variant_base,
+        params,
+        enzymes=enzymes,
+        cut_allele="either",
+        panel=panel,
+        variants=variants,
+        softmask=softmask,
+        bystander_positions=bystanders,
+        max_assays=min(5, args.max_assays),
+        name=args.name,
+    )
 
     assays = design_dcaps(
         template,
@@ -694,6 +912,10 @@ def cmd_dcaps(args: argparse.Namespace) -> int:
         min_mismatch_offset=args.min_mismatch_offset,
         max_assays=args.max_assays,
         min_band_separation=args.min_band_separation,
+        panel=panel,
+        variants=variants,
+        softmask=softmask,
+        bystander_positions=bystanders,
         name=args.name,
     )
 
@@ -706,11 +928,11 @@ def cmd_dcaps(args: argparse.Namespace) -> int:
             "variant_base": args.variant_base.upper(),
             "cut_allele": args.cut_allele,
         },
+        "natural_caps_assays": [c.to_dict() for c in caps_assays],
         "assays": [a.to_dict() for a in assays],
     }
 
     if args.format == "json":
-
         emit(json.dumps(payload, indent=2), args.out)
     elif args.format == "tsv":
         rows = [
@@ -743,13 +965,27 @@ def cmd_dcaps(args: argparse.Namespace) -> int:
     else:
         ref = template.seq[args.variant - 1]
         lines = [
-            f"danioprime: dCAPS design on {template.name} ({len(template.seq):,} nt)",
+            f"danioprime: CAPS / dCAPS design on {template.name} ({len(template.seq):,} nt)",
             f"  variant: position {args.variant} {ref}>{args.variant_base.upper()}, "
             f"creating a site in the {args.cut_allele} allele",
             f"  enzymes screened: {len(enzymes)}",
-            "",
-            f"{len(assays)} assay(s):",
         ]
+        if caps_assays:
+            lines.append("")
+            lines.append(
+                f"{len(caps_assays)} natural CAPS/RFLP assay(s) (0 mismatches — preferred over dCAPS):"
+            )
+            for c in caps_assays:
+                lines.append(
+                    f"  {c.name}  {c.enzyme.name} ({c.enzyme.display})  cuts {c.cut_allele}  "
+                    f"product {c.product_size} bp  "
+                    f"ref {sorted(c.reference_fragments, reverse=True)} vs "
+                    f"var {sorted(c.variant_fragments, reverse=True)}"
+                )
+                lines.append(
+                    f"    F: {c.pair.forward.seq}  R: {c.pair.reverse.seq}"
+                )
+        lines.extend(["", f"{len(assays)} dCAPS assay(s):"])
         for a in assays:
             d = a.dcaps_primer
             lines.append("")
@@ -757,7 +993,7 @@ def cmd_dcaps(args: argparse.Namespace) -> int:
                 f"  {a.name}  {d.enzyme.name} ({d.enzyme.display})  "
                 f"{d.mismatches} introduced mismatch(es)  product {a.product_size} bp"
             )
-            lines.append(f"    dCAPS primer ({d.orientation})  {d.seq}")
+            lines.append(f"    dCAPS primer ({d.orientation})  {d.seq} (duplex Tm {d.mismatch_tm:.1f} C)")
             lines.append(f"    template was              {d.template_seq}")
             lines.append(
                 f"    mismatch {d.nearest_mismatch_to_3p} nt from the 3' end "
@@ -778,9 +1014,8 @@ def cmd_dcaps(args: argparse.Namespace) -> int:
         emit("\n".join(lines), args.out)
 
     if args.json_out:
-
         Path(args.json_out).write_text(json.dumps(payload, indent=2) + "\n", newline="\n")
-    return 0 if assays else 1
+    return 0 if (assays or caps_assays) else 1
 
 
 def cmd_junction(args: argparse.Namespace) -> int:
@@ -789,6 +1024,8 @@ def cmd_junction(args: argparse.Namespace) -> int:
     cassette = load_sequence(args.cassette)
     panel = resolve_panel(args)
     variants, _variant_list, _remote = resolve_all_variants(args, offset, len(template.seq))
+    strain_mask, _secondary, _comp = resolve_secondary_strain(args, template)
+    variants = variants.union(strain_mask)
 
     designs = design_junction_pcr(
         template,
@@ -800,6 +1037,10 @@ def cmd_junction(args: argparse.Namespace) -> int:
         homology_arm=args.homology_arm,
         panel=panel,
         variants=variants,
+        softmask=softmask_for(template, args),
+        blast_db=getattr(args, "blast_db", None),
+        bowtie2_index=getattr(args, "bowtie2_index", None),
+        external_threads=getattr(args, "threads", 1),
         name=args.name,
     )
     chunks: list[str] = []
@@ -813,7 +1054,6 @@ def cmd_junction(args: argparse.Namespace) -> int:
         chunks.append("")
     emit("\n".join(chunks), args.out)
     if args.json_out:
-
         from .report.writers import result_to_dict
 
         Path(args.json_out).write_text(
@@ -843,6 +1083,8 @@ def cmd_insitu(args: argparse.Namespace) -> int:
     template, offset = resolve_template(args)
     panel = resolve_panel(args)
     variants, _variant_list, _remote = resolve_all_variants(args, offset, len(template.seq))
+    strain_mask, secondary, comp = resolve_secondary_strain(args, template)
+    variants = variants.union(strain_mask)
     targets = IntervalSet.from_specs(args.target) if args.target else IntervalSet()
 
     design = design_insitu(
@@ -851,10 +1093,14 @@ def cmd_insitu(args: argparse.Namespace) -> int:
         scheme=args.scheme,
         panel=panel,
         variants=variants,
+        softmask=softmask_for(template, args),
         targets=targets,
         sense_control=not args.no_sense_control,
         min_identity=args.cross_hyb_identity / 100.0,
         min_block=args.cross_hyb_length,
+        blast_db=getattr(args, "blast_db", None),
+        bowtie2_index=getattr(args, "bowtie2_index", None),
+        external_threads=getattr(args, "threads", 1),
         name=args.name,
     )
 
@@ -884,10 +1130,22 @@ def cmd_insitu(args: argparse.Namespace) -> int:
     if design.sense:
         lines = [f"{o.name}: {o.sequence}" for o in design.sense.oligos]
         sections.append(("Sense control — order these as a second PCR:", lines))
+    ds_sections, ds_extra = dual_strain_sections(design.result, secondary, comp, params)
+    sections.extend(ds_sections)
+    extra = design.to_dict()
+    if ds_extra:
+        extra["dual_strain"] = ds_extra
 
     # The antisense scheme is already attached to the reported pairs.
     args.tails = design.scheme
-    write_outputs(design.result, args, offset=offset, extra=design.to_dict(), extra_sections=sections)
+    write_outputs(
+        design.result,
+        args,
+        offset=offset,
+        template_seq=template.seq,
+        extra=extra,
+        extra_sections=sections,
+    )
     return 0 if design.pairs else 1
 
 
@@ -1024,7 +1282,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
-    """Pull a real locus or transcript out of Ensembl or UCSC."""
+    """Pull a real locus or transcript out of Ensembl, UCSC (incl. GenArk GRCz12tu/GRCz13ab), or NCBI."""
     from .genome.remote import FetchPlan, fetch_locus, fetch_transcript
 
     plan = FetchPlan() if args.dry_run else None
@@ -1065,6 +1323,9 @@ def cmd_fetch(args: argparse.Namespace) -> int:
             **kwargs,
         )
 
+    for warn in locus.warnings:
+        sys.stderr.write(f"warning: {warn}\n")
+
     if plan is not None:
         lines = ["Would request:", *(f"  {url}" for url in plan.urls)]
         if locus.chrom and not locus.is_transcript:
@@ -1088,6 +1349,11 @@ def cmd_fetch(args: argparse.Namespace) -> int:
             f"wrote {args.out}: {record.name}, {len(locus.seq):,} bp",
             f"  {locus.header()}",
         ]
+        if locus.junction_offsets:
+            summary.append(
+                f"  exon junctions ({len(locus.junction_offsets)}): "
+                + ", ".join(str(j) for j in locus.junction_offsets)
+            )
         if not locus.is_transcript:
             summary += [
                 "",
@@ -1100,9 +1366,340 @@ def cmd_fetch(args: argparse.Namespace) -> int:
         print("\n".join(summary))
         return 0
 
-    wrapped = "\n".join(record.seq[i : i + 60] for i in range(0, len(record.seq), 60))
+    body = _apply_softmask_case(record.seq, record.softmask)
+    wrapped = "\n".join(body[i : i + 60] for i in range(0, len(body), 60))
     emit(f">{record.name} {record.description}\n{wrapped}", None)
     return 0
+
+
+def cmd_arms(args: argparse.Namespace) -> int:
+    """Design single-tube 4-primer Tetra-Primer ARMS-PCR assays (enzyme-free)."""
+    params = resolve_params(args)
+    template, offset = resolve_template(args)
+    panel = resolve_panel(args)
+    variants, _variant_list, _remote = resolve_all_variants(args, offset, len(template.seq))
+    strain_mask, _secondary, _comp = resolve_secondary_strain(args, template)
+    variants = variants.union(strain_mask)
+
+    assays = design_arms(
+        template,
+        args.variant - 1,
+        args.variant_base,
+        params,
+        panel=panel,
+        variants=variants,
+        softmask=softmask_for(template, args),
+        min_band_difference=args.min_band_difference,
+        min_allele_product=args.min_allele_product,
+        max_assays=args.max_assays,
+        name=args.name,
+    )
+
+    payload = {
+        "assay": "arms",
+        "template": {"name": template.name, "length": len(template.seq)},
+        "variant": {
+            "position_1based": args.variant,
+            "reference_base": template.seq[args.variant - 1],
+            "variant_base": args.variant_base.upper(),
+        },
+        "assays": [a.to_dict() for a in assays],
+    }
+
+    if args.format == "json":
+        emit(json.dumps(payload, indent=2), args.out)
+    elif args.format == "tsv":
+        rows = [
+            {
+                "assay": a.name,
+                "OF": a.outer_forward.seq,
+                "OR": a.outer_reverse.seq,
+                "IF": a.inner_forward.seq,
+                "IF_allele": a.inner_forward.allele_label,
+                "IR": a.inner_reverse.seq,
+                "IR_allele": a.inner_reverse.allele_label,
+                "control_bp": a.control_size,
+                "wt_bp": a.reference_size,
+                "mut_bp": a.variant_size,
+                "worst_dimer_dg": f"{a.worst_dimer_dg:.1f}",
+            }
+            for a in assays
+        ]
+        emit(
+            summarise_iterable(
+                rows,
+                (
+                    "assay", "OF", "OR", "IF", "IF_allele", "IR", "IR_allele",
+                    "control_bp", "wt_bp", "mut_bp", "worst_dimer_dg",
+                ),
+            ),
+            args.out,
+        )
+    else:
+        ref = template.seq[args.variant - 1]
+        lines = [
+            f"danioprime: Tetra-Primer ARMS-PCR on {template.name} ({len(template.seq):,} nt)",
+            f"  variant: position {args.variant} {ref}>{args.variant_base.upper()} (single-tube, enzyme-free)",
+            "",
+            f"{len(assays)} assay(s):",
+        ]
+        for a in assays:
+            lines.append("")
+            lines.append(
+                f"  {a.name}  control {a.control_size} bp  "
+                f"WT {a.reference_size} bp  Mut {a.variant_size} bp  "
+                f"(Tm spread {a.tm_spread:.1f} C, worst dimer {a.worst_dimer_dg:.1f} kcal/mol)"
+            )
+            lines.append(f"    OF (outer F):              {a.outer_forward.seq}  (Tm {a.outer_forward.tm:.1f} C)")
+            lines.append(f"    OR (outer R):              {a.outer_reverse.seq}  (Tm {a.outer_reverse.tm:.1f} C)")
+            lines.append(
+                f"    IF (inner F, {a.inner_forward.allele_label:9s}):  {a.inner_forward.seq}  "
+                f"(Tm {a.inner_forward.tm:.1f} C, -{(a.inner_forward.mismatch_offset_from_3p + 1)} mm)"
+            )
+            lines.append(
+                f"    IR (inner R, {a.inner_reverse.allele_label:9s}):  {a.inner_reverse.seq}  "
+                f"(Tm {a.inner_reverse.tm:.1f} C, -{(a.inner_reverse.mismatch_offset_from_3p + 1)} mm)"
+            )
+            lines.append(
+                f"    gel bands: WT {list(a.wt_bands)} | Het {list(a.het_bands)} | Mut {list(a.mut_bands)} bp"
+            )
+            for note in a.notes:
+                lines.append(f"    - {note}")
+        emit("\n".join(lines), args.out)
+
+    if args.json_out:
+        Path(args.json_out).write_text(json.dumps(payload, indent=2) + "\n", newline="\n")
+    return 0 if assays else 1
+
+
+def cmd_hcr(args: argparse.Namespace) -> int:
+    """Design ohnolog-proof HCR v3.0 split-initiator probe pairs."""
+    template, offset = resolve_template(args)
+    panel = resolve_panel(args)
+    variants, _variant_list, _remote = resolve_all_variants(args, offset, len(template.seq))
+    strain_mask, _secondary, _comp = resolve_secondary_strain(args, template)
+    variants = variants.union(strain_mask)
+    targets = IntervalSet.from_specs(args.target) if args.target else IntervalSet()
+
+    design = design_hcr_probes(
+        template,
+        amplifier=args.amplifier,
+        max_pairs=args.max_probes,
+        min_gc=args.min_gc_hcr,
+        max_gc=args.max_gc_hcr,
+        min_spacing=args.min_spacing,
+        targets=targets,
+        panel=panel,
+        max_paralog_identity=args.max_paralog_identity / 100.0,
+        variants=variants,
+        softmask=softmask_for(template, args),
+        pool_name=args.name,
+    )
+
+    if args.format == "json":
+        emit(json.dumps(design.to_dict(), indent=2), args.out)
+    elif args.format == "tsv":
+        emit(design.probe_tsv(), args.out)
+    else:
+        lines = [
+            f"danioprime: HCR v3.0 split-initiator probes for {design.transcript_name} "
+            f"({design.transcript_length:,} nt)",
+            f"  amplifier: {design.amplifier}   pool: {design.pool_name}",
+            f"  selected:  {len(design.probes)} probe pair(s) ({2 * len(design.probes)} oligos)",
+        ]
+        for w in design.warnings:
+            lines.append(f"  warning: {w}")
+        if design.probes:
+            lines.append("")
+            rows = [
+                {
+                    "probe": p.name,
+                    "pos": f"{p.start + 1}-{p.end}",
+                    "GC%": f"{p.gc_percent:.0f}",
+                    "Tm_odd/even": f"{p.odd_tm:.1f}/{p.even_tm:.1f}",
+                    "hp_dG": f"{p.worst_hairpin_dg:.1f}",
+                    "paralog": f"{100 * p.paralog_max_identity:.0f}%" if p.paralog_subject else "-",
+                }
+                for p in design.probes
+            ]
+            lines.append(
+                summarise_iterable(
+                    rows, ("probe", "pos", "GC%", "Tm_odd/even", "hp_dG", "paralog")
+                )
+            )
+        emit("\n".join(lines), args.out)
+
+    if args.json_out:
+        Path(args.json_out).write_text(
+            json.dumps(design.to_dict(), indent=2) + "\n", newline="\n"
+        )
+    if args.opool_out:
+        Path(args.opool_out).write_text(design.idt_opool_tsv(), newline="\n")
+    if args.tsv_out:
+        Path(args.tsv_out).write_text(design.probe_tsv(), newline="\n")
+    return 0 if design.probes else 1
+
+
+def cmd_multiplex(args: argparse.Namespace) -> int:
+    """Design a size-staggered Multiplex Fluorescent PCR / CRISPR-STAT panel."""
+    params = resolve_params(args)
+    if not getattr(args, "preset", None) and not getattr(args, "params", None):
+        params = get_preset("genotyping-fluorescent")
+    if not args.template:
+        raise DanioPrimeError("supply --template pointing to a multi-FASTA of 2-6 loci")
+    records = read_fasta(args.template)
+    panel = resolve_panel(args)
+    target_specs = args.target or []
+
+    loci: list[MultiplexLocus] = []
+    for idx, rec in enumerate(records):
+        tgt = (
+            IntervalSet.from_specs([target_specs[idx]])
+            if idx < len(target_specs) and target_specs[idx]
+            else IntervalSet()
+        )
+        loci.append(
+            MultiplexLocus(
+                name=rec.name,
+                template=rec,
+                targets=tgt,
+                panel=panel,
+                softmask=softmask_for(rec, args),
+            )
+        )
+
+    design = design_multiplex(
+        loci,
+        params,
+        scheme=args.scheme,
+        min_size=args.min_size,
+        max_size=args.max_size,
+        min_peak_gap=args.min_peak_gap,
+    )
+
+    if args.format == "json":
+        emit(json.dumps(design.to_dict(), indent=2), args.out)
+    elif args.format == "tsv":
+        emit(write_tsv(design.pairs), args.out)
+    else:
+        lines = [
+            f"danioprime: Multiplex Fluorescent PCR ({len(design.pairs)} loci, scheme={design.scheme})",
+            f"  tail shift: +{design.tail_shift} bp   Tm spread: {design.tm_spread:.1f} C   "
+            f"worst cross-dimer: {design.worst_cross_dimer_dg:.1f} kcal/mol",
+            "",
+            summarise_iterable(
+                design.peak_sizes(),
+                ("locus", "amplicon_bp", "peak_bp", "indel_window_bp", "forward_tm", "reverse_tm", "specific"),
+            ),
+        ]
+        if design.plan:
+            lines.append("")
+            lines.append("Ordering (shared fluorescent companion included once):")
+            for o in design.plan.oligos:
+                lines.append(f"  {o.name}: {o.sequence} ({o.length} nt, {o.role})")
+        for w in design.warnings:
+            lines.append(f"  warning: {w}")
+        emit("\n".join(lines), args.out)
+
+    if args.json_out:
+        Path(args.json_out).write_text(
+            json.dumps(design.to_dict(), indent=2) + "\n", newline="\n"
+        )
+    if args.tsv_out:
+        write_tsv(design.pairs, args.tsv_out)
+    if args.order_out and design.plan:
+        write_order_sheet(design.plan.oligos, args.order_out)
+    if args.idt_plate_out and design.plan:
+        write_idt_plate(design.plan.oligos, args.idt_plate_out)
+    return 0 if design.pairs else 1
+
+
+def cmd_migrate(args: argparse.Namespace) -> int:
+    """Audit legacy GRCz11 primer pairs against GRCz12tu / GRCz13ab (or any new assembly)."""
+    params = resolve_params(args)
+    target, offset = resolve_template(args)
+    panel = resolve_panel(args)
+    variants, _variant_list, _remote = resolve_all_variants(args, offset, len(target.seq))
+    secondary = load_sequence(args.secondary_strain) if getattr(args, "secondary_strain", None) else None
+    old_tpl = load_sequence(args.old_template) if getattr(args, "old_template", None) else None
+
+    primers_path = Path(args.primers)
+    raw_text = primers_path.read_text() if primers_path.exists() else args.primers
+    pair_inputs = parse_primer_pairs_text(raw_text)
+
+    records = audit_primer_pairs(
+        pair_inputs,
+        target,
+        params,
+        secondary_strain=secondary,
+        old_template=old_tpl,
+        panel=panel,
+        variants=variants,
+        softmask=softmask_for(target, args),
+        redesign_failed=args.redesign_failed,
+    )
+
+    payload = {
+        "assay": "migrate",
+        "target": {"name": target.name, "length": len(target.seq)},
+        "summary": {
+            "total": len(records),
+            "pass": sum(1 for r in records if r.status == "PASS"),
+            "warn": sum(1 for r in records if r.status == "WARN"),
+            "fail": sum(1 for r in records if r.status == "FAIL"),
+        },
+        "audits": [r.to_dict() for r in records],
+    }
+
+    if args.format == "json":
+        emit(json.dumps(payload, indent=2), args.out)
+    else:
+        rows = [
+            {
+                "pair": r.name,
+                "status": r.status,
+                "size_bp": r.product_size if r.product_size is not None else "-",
+                "delta": f"{r.size_delta:+d}" if r.size_delta is not None else "-",
+                "F/R_mm": (
+                    f"{r.forward_site.mismatches if r.forward_site else '?'}/"
+                    f"{r.reverse_site.mismatches if r.reverse_site else '?'}"
+                ),
+                "2nd_strain": r.secondary_strain["status"] if r.secondary_strain else "-",
+                "notes": "; ".join(r.reasons) if r.reasons else "ok",
+            }
+            for r in records
+        ]
+        table = summarise_iterable(
+            rows, ("pair", "status", "size_bp", "delta", "F/R_mm", "2nd_strain", "notes")
+        )
+        if args.format == "tsv":
+            emit(table, args.out)
+        else:
+            s = payload["summary"]
+            lines = [
+                f"danioprime: assembly primer audit against {target.name} ({len(target.seq):,} nt)",
+                f"  PASS: {s['pass']}   WARN: {s['warn']}   FAIL: {s['fail']}   (total {s['total']})",
+                "",
+                table,
+            ]
+            for r in records:
+                if r.replacement:
+                    lines.append(
+                        f"  replacement for {r.name}: F={r.replacement['forward']}  "
+                        f"R={r.replacement['reverse']} ({r.replacement['product_size']} bp)"
+                    )
+            emit("\n".join(lines), args.out)
+
+    if args.json_out:
+        Path(args.json_out).write_text(json.dumps(payload, indent=2) + "\n", newline="\n")
+    return 0 if all(r.status != "FAIL" for r in records) else 1
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    """Start the standalone zero-dependency HTTP workbench (Cloud Run / self-host)."""
+    from .server import serve
+
+    return serve(host=args.host, port=args.port, static_dir=args.static_dir)
 
 
 def cmd_sources(args: argparse.Namespace) -> int:
@@ -1125,10 +1722,10 @@ def cmd_sources(args: argparse.Namespace) -> int:
         "Only the queried locus is transferred, via the tabix index: about 66 kB",
         "per locus regardless of how large the dataset is. The index is cached.",
         "",
-        "Every source here is on danRer11 (GRCz11). ZFIN now uses GRCz12tu, whose",
-        "coordinates are NOT transferable. Declare your template's assembly with",
-        "--assembly; a mismatch is refused rather than silently masking the wrong",
-        "bases. Example:",
+        "Every source here is on danRer11 (GRCz11). ZFIN now uses GRCz12tu (and GRCz13ab",
+        "for AB strain), whose coordinates are NOT transferable. Declare your template's",
+        "assembly with --assembly; a mismatch is refused rather than silently masking",
+        "the wrong bases. Example:",
         "",
         "  danioprime genotype --region chr5:1,000,000-1,004,000 \\",
         "      --reference danRer11.fa --assembly danRer11 \\",
@@ -1221,7 +1818,16 @@ def cmd_info(args: argparse.Namespace) -> int:
         lines.append(f"  {name:<14} {path or 'not found on PATH'}")
     lines += [
         "",
+        "Zebrafish assemblies supported:",
+    ]
+    for key, info in ZEBRAFISH_ASSEMBLIES.items():
+        acc = info.refseq or info.genbank or "-"
+        warn = " [WARNING]" if info.warning else ""
+        lines.append(f"  {key:<10} {acc:<16} {info.strain:<14} {info.status}{warn}")
+    lines += [
+        "",
         f"Built-in enzymes: {len(DEFAULT_ENZYMES)}",
+        f"HCR v3.0 amplifiers: {', '.join(sorted(HCR_AMPLIFIERS))}",
         f"Presets: {', '.join(sorted(PRESET_DESCRIPTIONS))}",
         f"Tail schemes: {', '.join(sorted(TAIL_SCHEMES))}",
     ]
@@ -1236,8 +1842,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="danioprime",
         description=(
-            "Zebrafish-aware PCR primer design: ohnolog discrimination, strain-variant "
-            "masking and assay-specific geometry."
+            "Zebrafish-aware PCR primer & probe workbench: GRCz12tu/GRCz13ab dual-strain "
+            "proofing, ohnolog discrimination, repeat/variant masking, and assay-specific geometry."
         ),
         epilog="Run `danioprime <subcommand> --help` for the options of each mode.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1304,7 +1910,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_qpcr)
 
     # --- dcaps ------------------------------------------------------------
-    p = sub.add_parser("dcaps", help="dCAPS assay for a variant too small to size on a gel")
+    p = sub.add_parser("dcaps", help="CAPS (0-mm) and dCAPS restriction assays for a point mutation")
     _add_template_args(p)
     g = p.add_argument_group("variant")
     g.add_argument("--variant", type=int, required=True, help="1-based position of the variant")
@@ -1319,11 +1925,35 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--max-assays", type=int, default=10, help="assays to report")
     g.add_argument("--min-band-separation", type=int, default=25,
                    help="warn below this diagnostic band size")
+    g.add_argument("--bystander", type=int, action="append", default=[],
+                   help="1-based position of a base-editor bystander editable site (repeatable)")
     p.add_argument("--name", help="prefix for assay names")
     _add_param_args(p)
+    _add_specificity_args(p)
     _add_variant_args(p)
     _add_output_args(p)
     p.set_defaults(func=cmd_dcaps)
+
+    # --- arms -------------------------------------------------------------
+    p = sub.add_parser(
+        "arms",
+        help="enzyme-free single-tube 4-primer Tetra-Primer ARMS-PCR for a point mutation",
+    )
+    _add_template_args(p)
+    g = p.add_argument_group("variant")
+    g.add_argument("--variant", type=int, required=True, help="1-based position of the variant")
+    g.add_argument("--variant-base", required=True, help="the alternate base (A/C/G/T)")
+    g.add_argument("--min-band-difference", type=int, default=50,
+                   help="minimum agarose separation (bp) between WT, Mut, and control bands")
+    g.add_argument("--min-allele-product", type=int, default=100,
+                   help="minimum size (bp) for allele-specific inner amplicons")
+    g.add_argument("--max-assays", type=int, default=5, help="assays to report")
+    p.add_argument("--name", help="prefix for assay names")
+    _add_param_args(p)
+    _add_specificity_args(p)
+    _add_variant_args(p)
+    _add_output_args(p)
+    p.set_defaults(func=cmd_arms)
 
     # --- junction ---------------------------------------------------------
     p = sub.add_parser("junction", help="junction PCRs verifying a targeted knock-in")
@@ -1385,6 +2015,71 @@ def build_parser() -> argparse.ArgumentParser:
     _add_output_args(p)
     p.set_defaults(func=cmd_insitu)
 
+    # --- hcr --------------------------------------------------------------
+    p = sub.add_parser(
+        "hcr", help="ohnolog-proof HCR v3.0 split-initiator in situ probe pool (B1-B5)"
+    )
+    _add_template_args(p)
+    g = p.add_argument_group("HCR v3.0 probe pool")
+    g.add_argument(
+        "--amplifier", choices=sorted(HCR_AMPLIFIERS), default="B1",
+        help="HCR v3.0 amplifier initiator (Choi et al. 2018)",
+    )
+    g.add_argument("--max-probes", type=int, default=20,
+                   help="target number of 52-nt probe pairs (20 standard, 33 fills IDT oPool tier)")
+    g.add_argument("--min-gc-hcr", type=float, default=37.0, help="minimum half-probe GC%%")
+    g.add_argument("--max-gc-hcr", type=float, default=63.0, help="maximum half-probe GC%%")
+    g.add_argument("--min-spacing", type=int, default=2, help="minimum nt gap between probe pairs")
+    g.add_argument("--max-paralog-identity", type=float, default=76.0,
+                   help="reject half-probes with >= this percent identity on the avoid-panel")
+    g.add_argument("--target", action="append", default=[],
+                   help="restrict probes to this region (repeatable)")
+    g.add_argument("--opool-out", help="write ready-to-order IDT oPool TSV here")
+    p.add_argument("--name", help="pool name for IDT oPool export")
+    _add_specificity_args(p)
+    _add_variant_args(p)
+    _add_output_args(p)
+    p.set_defaults(func=cmd_hcr)
+
+    # --- multiplex --------------------------------------------------------
+    p = sub.add_parser(
+        "multiplex",
+        help="size-staggered Multiplex Fluorescent PCR / CRISPR-STAT panel (2-6 loci)",
+    )
+    _add_template_args(p)
+    g = p.add_argument_group("multiplex")
+    g.add_argument("--scheme", choices=sorted(TAIL_SCHEMES), default="fluorescent",
+                   help="5' tail scheme (default: fluorescent M13F + pig-tail)")
+    g.add_argument("--min-size", type=int, default=90, help="smallest amplicon size (bp)")
+    g.add_argument("--max-size", type=int, default=440, help="largest amplicon size (bp)")
+    g.add_argument("--min-peak-gap", type=int, default=40,
+                   help="minimum bp separation between adjacent capillary peaks")
+    g.add_argument("--target", action="append", default=[],
+                   help="per-locus target interval in order of FASTA records (repeatable)")
+    _add_param_args(p)
+    _add_specificity_args(p)
+    _add_output_args(p)
+    p.set_defaults(func=cmd_multiplex)
+
+    # --- migrate ----------------------------------------------------------
+    p = sub.add_parser(
+        "migrate",
+        help="audit legacy GRCz11 primer pairs against GRCz12tu / GRCz13ab (with optional redesign)",
+    )
+    _add_template_args(p)
+    g = p.add_argument_group("migration audit")
+    g.add_argument("--primers", required=True,
+                   help="TSV/CSV file (or inline lines) of 'name  forward  reverse [expected_bp]'")
+    g.add_argument("--old-template",
+                   help="optional legacy assembly FASTA (e.g. GRCz11) to compute exact size deltas")
+    g.add_argument("--redesign-failed", action="store_true",
+                   help="automatically suggest a clean drop-in replacement for failed pairs")
+    _add_param_args(p)
+    _add_specificity_args(p)
+    _add_variant_args(p)
+    _add_output_args(p)
+    p.set_defaults(func=cmd_migrate)
+
     # --- check ------------------------------------------------------------
     p = sub.add_parser("check", help="evaluate primers you already have")
     p.add_argument("--primers", action="append", required=True,
@@ -1397,12 +2092,12 @@ def build_parser() -> argparse.ArgumentParser:
     # --- fetching real sequence -------------------------------------------
     p = sub.add_parser(
         "fetch",
-        help="fetch a real locus or transcript by gene symbol or region",
+        help="fetch a real locus or transcript (GRCz12tu, GRCz13ab, danRer11)",
         description=(
-            "Fetch sequence from Ensembl or UCSC so a design runs against the real "
-            "locus. The FASTA header records the assembly the server reported, the "
-            "coordinates, the source URL and the date, which is what lets a variant "
-            "set on another assembly be refused rather than misapplied."
+            "Fetch sequence from Ensembl, UCSC / GenArk (GRCz12tu, GRCz13ab, danRer11), "
+            "or NCBI Datasets so a design runs against the real locus. The FASTA header "
+            "records the assembly, coordinates, exon junctions (for transcripts), source "
+            "URL and date."
         ),
     )
     p.add_argument(
@@ -1412,12 +2107,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--species", default="danio_rerio", help="Ensembl species name")
     p.add_argument(
         "--source", choices=PROVIDERS, default="ensembl",
-        help="ensembl resolves gene symbols; ucsc serves a named assembly by coordinates",
+        help="ensembl resolves danRer11 genes/transcripts; ucsc serves danRer11/GRCz12tu/GRCz13ab "
+             "by coordinates; ncbi resolves gene symbols on GRCz12tu/GRCz13ab",
     )
     p.add_argument(
         "--assembly", default="danRer11",
-        help="UCSC genome to fetch from (--source ucsc); ignored for Ensembl, which "
-             "reports its own",
+        help="assembly to fetch from (GRCz12tu, GRCz13ab, danRer11; ignored for Ensembl)",
     )
     p.add_argument(
         "--flank", type=int, default=2000,
@@ -1426,7 +2121,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--transcript", action="store_true",
         help="fetch the canonical spliced transcript instead of the genomic locus "
-             "(for qPCR and in situ probes)",
+             "(for qPCR, riboprobes, and HCR v3.0)",
     )
     p.add_argument(
         "--transcript-type", default="cdna", choices=("cdna", "cds", "protein"),
@@ -1445,6 +2140,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", "-o", help="write the FASTA here instead of stdout")
     p.set_defaults(func=cmd_fetch)
 
+    # --- serve (Cloud Run / standalone self-host) -------------------------
+    p = sub.add_parser(
+        "serve",
+        help="run the standalone web workbench & HTTP API (Cloud Run / self-host)",
+    )
+    p.add_argument("--host", default="0.0.0.0", help="bind address (default: 0.0.0.0)")
+    p.add_argument("--port", type=int, default=None, help="port (default: $PORT or 8080)")
+    p.add_argument("--static-dir", default=None, help="directory serving index.html (default: docs/)")
+    p.set_defaults(func=cmd_serve)
+
     # --- informational ----------------------------------------------------
     p = sub.add_parser(
         "sources", help="list published variant resources that can be queried by region"
@@ -1459,7 +2164,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", "-o")
     p.set_defaults(func=cmd_presets)
 
-    p = sub.add_parser("enzymes", help="list restriction enzymes available for dCAPS")
+    p = sub.add_parser("enzymes", help="list restriction enzymes available for CAPS/dCAPS")
     p.add_argument("--enzymes", help="TSV of custom enzymes to list instead")
     p.add_argument("--out", "-o")
     p.set_defaults(func=cmd_enzymes)
@@ -1471,7 +2176,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.set_defaults(func=cmd_tails)
 
-    p = sub.add_parser("info", help="show backends, optional tools and built-in tables")
+    p = sub.add_parser("info", help="show backends, assemblies, optional tools and built-in tables")
     p.add_argument("--out", "-o")
     p.set_defaults(func=cmd_info)
 

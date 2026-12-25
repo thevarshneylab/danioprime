@@ -6,6 +6,69 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Added — GRCz12tu & GRCz13ab engine, Dual-Strain TU × AB proofing, and next-gen assays
+
+- **Native `GRCz12tu` (`GCF_049306965.2`) & `GRCz13ab` (`GCF_052040795.2`) fetching**:
+  `UcscApi` now supports UCSC GenArk assembly hubs and `NcbiApi` (`--source ncbi`)
+  resolves zebrafish gene symbols directly on `GRCz12tu` and `GRCz13ab`, preserving
+  lower-case RepeatMasker soft-masking. Referencing deprecated **`GRCz12ab`** emits
+  an explicit warning about the chr4/chr19 chromosome swap.
+- **Dual-Strain TU × AB proofing** (`danioprime.variants.dual_strain`, CLI `--secondary-strain`,
+  web toggle): aligns homologous TU (`GRCz12tu`) and AB (`GRCz13ab`) loci in pure
+  Python, masks inter-strain SNPs/indels during design, and grades every primer pair
+  (`INVARIANT`, `SIZE_SHIFT`, `MISMATCH`, `FAIL`).
+- **Natural 0-mismatch CAPS / RFLP** (`design_caps`) checked alongside dCAPS, plus
+  base-editor `--bystander` warnings.
+- **Tetra-Primer ARMS-PCR** (`danioprime arms` / web Point Edit tab): single-tube
+  4-primer enzyme-free point-mutation genotyping with Ye et al. destabilising −2/−3
+  mismatches, mismatch-adjusted Tm, and all-6 pairwise dimer screening.
+- **Ohnolog-proof HCR v3.0 split-initiator probes** (`danioprime hcr` / web In Situ & HCR tab):
+  Choi et al. (2018) `B1`–`B5` antiparallel 52-nt probe pairs with paralog half-probe
+  cross-hybridisation filtering and ready-to-order IDT oPool TSV export.
+- **Size-staggered Multiplex Fluorescent PCR / CRISPR-STAT** (`danioprime multiplex`):
+  designs 2–6 loci in one tube with guaranteed non-overlapping ±15 bp capillary peak
+  windows (+25 bp M13F/pig-tail shift), cross-locus dimer matrix, and a single shared
+  `M13F_universal` companion oligo.
+- **Batch `GRCz11 → GRCz12tu/GRCz13ab` primer migrator** (`danioprime migrate`):
+  audits existing lab primer sheets (`PASS`/`WARN`/`FAIL`) for 3′-end extension,
+  amplicon size shifts, repeat/variant overlap, and ohnolog cross-amplification, with
+  optional `--redesign-failed` drop-in replacements.
+- **NGS adapters, new presets & bench exports**: `illumina-nextera` and
+  `nanopore-barcoding` tail schemes, `sanger-editr` and `long-range` presets,
+  `--idt-plate-out` (A1–H12 96-well uppercase plate TSV), `--crispresso-out`
+  (CRISPResso2/EditR reference amplicons), and Taq/Q5/Phusion annealing $T_a$ +
+  Varshney 1:4:4 fluorescent mix summary.
+- **Standalone Cloud Run / self-host server (`danioprime serve` + `Dockerfile`)**:
+  zero-dependency `ThreadingHTTPServer` serving `docs/` plus `/api/health`,
+  `/api/metadata`, `/api/run`, and `/api/fetch`. The web UI auto-detects native
+  server mode and seamlessly falls back to an off-main-thread **Pyodide Web Worker**
+  (`web/worker.js`) with instant cancellation on GitHub Pages static hosting.
+- **Interactive workbench visualisations**: SVG locus & amplicon map (repeats,
+  variants, targets, exon junctions, clickable F/R primers), virtual 2% agarose gel
+  and fluorescent capillary electropherogram previews, browser VCF/BED upload,
+  knock-in `junction` & 96-well `batch` web modes, and live `GRCz12tu`/`GRCz13ab`
+  genome fetching.
+
+### Fixed
+
+- **Repeat soft-masking enabled by default** everywhere (`load_sequence`, `IndexedFasta`,
+  `write_fasta`, `fetch_locus`, `genotype`, `qpcr`, `insitu`, `dcaps`, `junction`,
+  and web UI); pass `--ignore-softmask` to disable.
+- **External aligners (`--blast-db` / `--bowtie2-index`)** are now wired directly into
+  `run_design()` and all assay subcommands with on-target locus exclusion.
+- **dCAPS accuracy**: computes mismatch-adjusted duplex Tm (`imperfect_duplex_tm`),
+  enforces variant/softmask/panel filters on the engineered primer, and pairs directly
+  against the engineered oligo instead of the unmodified template.
+- **Uniform candidate coverage**: spatial chunk budgeting eliminates 5′-biased
+  candidate truncation on multi-kb loci.
+- **Transcript exon junctions**: `fetch_transcript()` preserves `junctions=` and
+  `introns=` in FASTA headers so `qpcr` auto-detects exon boundaries.
+- **Fluorescent genotyping sizing**: reports exact `+25 bp` tailed capillary peak sizes
+  and no longer emits the agarose gel warning when fluorescent mode is active.
+- **Web UI**: isolated per-tab `Advanced parameters` overrides and results caches,
+  wired `hashchange` routing, added `favicon.svg`, fixed mobile tab clipping, and
+  copy buttons emit uppercase vendor-ready oligos.
+
 ### Removed — the cut site is no longer a design criterion
 
 - `genotype` no longer takes `--protospacer`, `--cut-site`, `--nuclease`,

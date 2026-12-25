@@ -246,8 +246,19 @@ PRESETS: dict[str, dict[str, Any]] = {
         opt_tm=59.0,
         max_tm=63.0,
     ),
+    "sanger-editr": dict(
+        # Ideal Sanger window for EditR / TIDE / ICE trace deconvolution:
+        # 450-900 bp so sequencing primers clear the edit by >=150 bp on both sides.
+        min_product_size=450,
+        opt_product_size=650,
+        max_product_size=900,
+        min_tm=57.0,
+        opt_tm=60.0,
+        max_tm=63.0,
+        max_pair_tm_difference=1.5,
+    ),
     "amplicon-seq": dict(
-        # Illumina-length amplicons for MiSeq indel quantification.
+        # Illumina-length amplicons for MiSeq / CRISPResso2 indel quantification.
         min_product_size=180,
         opt_product_size=250,
         max_product_size=280,
@@ -255,6 +266,16 @@ PRESETS: dict[str, dict[str, Any]] = {
         opt_tm=60.0,
         max_tm=63.0,
         max_pair_tm_difference=1.5,
+    ),
+    "long-range": dict(
+        # Long-range deletion-rescue PCR or Oxford Nanopore amplicon sequencing.
+        min_product_size=1200,
+        opt_product_size=2200,
+        max_product_size=3500,
+        min_tm=59.0,
+        opt_tm=62.0,
+        max_tm=65.0,
+        max_pair_tm_difference=2.0,
     ),
     "insitu-probe": dict(
         # Template for a riboprobe: long product, relaxed structure limits.
@@ -273,7 +294,9 @@ PRESET_DESCRIPTIONS: dict[str, str] = {
     "genotyping-fluorescent": "Short amplicons for fluorescent PCR / fragment analysis (90-300 bp).",
     "qpcr": "RT-qPCR: 70-160 bp, tight Tm window, strict structure limits.",
     "sanger": "Sanger sequencing across an edited site (500-1200 bp).",
-    "amplicon-seq": "Short-read amplicon sequencing of an edited locus (180-280 bp).",
+    "sanger-editr": "Sanger deconvolution for EditR / TIDE / ICE (450-900 bp).",
+    "amplicon-seq": "Short-read Illumina / CRISPResso2 amplicon sequencing (180-280 bp).",
+    "long-range": "Long-range deletion rescue or Nanopore amplicon PCR (1200-3500 bp).",
     "insitu-probe": "Riboprobe template for in situ (500-1500 bp); see the `insitu` mode.",
 }
 

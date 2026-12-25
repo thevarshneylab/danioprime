@@ -267,6 +267,87 @@ def write_order_sheet(items: Sequence[Any], path: str | Path | None = None) -> s
     return str(path)
 
 
+def write_idt_plate(items: Sequence[Any], path: str | Path | None = None) -> str:
+    """Write (or return) an IDT 96-well plate bulk-order TSV (A1..H12).
+
+    Uses uppercase ``sequence`` exclusively so bulk-upload portals never choke
+    on lower-case tail annotations.
+    """
+    import io
+
+    columns = ("Well Position", "Name", "Sequence", "Notes")
+    rows_letters = "ABCDEFGH"
+    rows: list[dict[str, str]] = []
+    for idx, item in enumerate(items):
+        d = item.to_dict() if hasattr(item, "to_dict") else dict(item)
+        plate_idx = idx // 96
+        pos_in_plate = idx % 96
+        row_ch = rows_letters[pos_in_plate // 12]
+        col_num = (pos_in_plate % 12) + 1
+        well = f"{row_ch}{col_num}" if plate_idx == 0 else f"P{plate_idx + 1}:{row_ch}{col_num}"
+        rows.append(
+            {
+                "Well Position": well,
+                "Name": str(d.get("name", f"oligo_{idx + 1}")),
+                "Sequence": str(d.get("sequence", "")).upper(),
+                "Notes": str(d.get("note", "")),
+            }
+        )
+    if path is None:
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=columns, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+        return buf.getvalue()
+    with Path(path).open("w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=columns, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    return str(path)
+
+
+def write_crispresso_sheet(
+    pairs: Sequence[PrimerPair], template_seq: str, path: str | Path | None = None
+) -> str:
+    """Write (or return) a CRISPResso2 / EditR reference amplicon TSV for each pair."""
+    import io
+
+    columns = (
+        "pair",
+        "amplicon_name",
+        "amplicon_seq",
+        "amplicon_size",
+        "forward_ordered",
+        "reverse_ordered",
+        "crispresso_flag",
+    )
+    rows: list[dict[str, Any]] = []
+    for pair in pairs:
+        amp = pair.amplicon_seq(template_seq).upper()
+        rows.append(
+            {
+                "pair": pair.name,
+                "amplicon_name": pair.name,
+                "amplicon_seq": amp,
+                "amplicon_size": len(amp),
+                "forward_ordered": pair.forward.ordered_seq.upper(),
+                "reverse_ordered": pair.reverse.ordered_seq.upper(),
+                "crispresso_flag": f"-a {amp} -n {pair.name}",
+            }
+        )
+    if path is None:
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=columns, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+        return buf.getvalue()
+    with Path(path).open("w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=columns, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    return str(path)
+
+
 def _bar(value: float, width: int = 12, scale: float = 10.0) -> str:
     filled = max(0, min(width, int(round(value / scale * width))))
     return "#" * filled + "." * (width - filled)

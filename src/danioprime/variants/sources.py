@@ -216,18 +216,43 @@ UCSC_TRACK_HUB = f"{_BURGESS}/downloads/NHGRI-1/hub.txt"
 ASSEMBLY_ALIASES: dict[str, str] = {
     "danrer11": "danRer11",
     "grcz11": "danRer11",
+    "gcf000002035.6": "danRer11",
+    "gca000002035.4": "danRer11",
     "danrer10": "danRer10",
     "grcz10": "danRer10",
     "grcz12tu": "GRCz12tu",
     "danrer12": "GRCz12tu",
+    "gcf049306965.2": "GRCz12tu",
+    "gca049306965.1": "GRCz12tu",
     "grcz12ab": "GRCz12ab",
+    "gcf052040795.1": "GRCz12ab",
+    "gca052040795.1": "GRCz12ab",
+    "grcz13ab": "GRCz13ab",
+    "danrer13": "GRCz13ab",
+    "gcf052040795.2": "GRCz13ab",
+    "gca052040795.2": "GRCz13ab",
+}
+
+#: Known assembly caveats surfaced automatically whenever a user selects or
+#: declares an affected assembly.
+ASSEMBLY_WARNINGS: dict[str, str] = {
+    "GRCz12ab": (
+        "WARNING: GRCz12ab (GCA_052040795.1 / GCF_052040795.1) had chromosomes 4 and 19 "
+        "accidentally swapped with GRCz12tu and was superseded in August 2026 by GRCz13ab "
+        "(GCA_052040795.2 / GCF_052040795.2). Switch to GRCz13ab for AB-strain designs."
+    ),
 }
 
 
 def normalise_assembly(name: str) -> str:
-    """Canonical name for an assembly, accepting UCSC or GRC spellings."""
+    """Canonical name for an assembly, accepting UCSC, GRC, or RefSeq/GenBank spellings."""
     key = (name or "").strip().lower().replace("_", "").replace("-", "")
     return ASSEMBLY_ALIASES.get(key, name.strip())
+
+
+def assembly_warning(name: str) -> str | None:
+    """Return an advisory warning if *name* is a deprecated or flawed assembly."""
+    return ASSEMBLY_WARNINGS.get(normalise_assembly(name))
 
 
 def get_source(name: str) -> VariantSource:

@@ -347,6 +347,38 @@ class CandidateSet:
         return ", ".join(f"{reason}: {count}" for reason, count in ordered)
 
 
+def _split_search_chunks(
+    ctx: TemplateContext, search: IntervalSet | None, max_candidates: int
+) -> list[IntervalSet]:
+    """Partition a wide search space into spatial chunks so truncation does not
+    starve downstream regions of a multi-kilobase template."""
+    n = len(ctx)
+    windows = list(search) if search else [Interval(0, n)]
+    total_span = sum(max(0, min(n, w.end) - max(0, w.start)) for w in windows)
+    if total_span <= 1200 or max_candidates < 16:
+        return [IntervalSet(windows)]
+
+    n_chunks = min(16, max(2, total_span // 600), max_candidates // 8)
+    if n_chunks <= 1:
+        return [IntervalSet(windows)]
+
+    chunk_size = max(ctx.params.max_length + 1, (total_span + n_chunks - 1) // n_chunks)
+    overlap = ctx.params.max_length - 1
+    chunks: list[IntervalSet] = []
+    for w in windows:
+        lo = max(0, w.start)
+        hi = min(n, w.end)
+        pos = lo
+        while pos < hi:
+            end = min(hi, pos + chunk_size + overlap)
+            if end - pos >= ctx.params.min_length:
+                chunks.append(IntervalSet([Interval(pos, end)]))
+            if end >= hi:
+                break
+            pos += chunk_size
+    return chunks or [IntervalSet(windows)]
+
+
 def enumerate_candidates(
     ctx: TemplateContext,
     orientation: Orientation,
@@ -359,45 +391,70 @@ def enumerate_candidates(
     Filters are applied in increasing order of cost -- composition, then Tm,
     then secondary structure -- so the expensive hairpin and dimer searches
     only ever run on placements that already satisfy everything cheaper.
+
+    On wide search windows (>1.2 kb), the ``max_candidates_per_side`` budget is
+    distributed evenly across spatial chunks so that hitting the cap never
+    starves downstream regions of a long locus.
     """
     from .scoring import score_primer  # local import avoids a circular dependency
 
     result = CandidateSet()
-    for start, end in iter_placements(ctx, orientation, search):
-        footprint_seq = ctx.seq[start:end]
-        seq = footprint_seq if orientation == "F" else revcomp(footprint_seq)
-        primer = Primer(seq=seq, start=start, end=end, orientation=orientation)
+    cap = ctx.params.max_candidates_per_side
+    chunks = _split_search_chunks(ctx, search, cap)
+    seen: set[tuple[int, int]] = set()
 
-        evaluate_composition(primer, ctx)
-        ok, reason = check_composition(primer, ctx)
-        if not ok:
-            result.rejections[reason] = result.rejections.get(reason, 0) + 1
-            continue
+    # Distribute the candidate budget evenly across chunks; any unused budget
+    # from sparse (e.g. repeat-masked) chunks rolls forward to later chunks.
+    remaining_budget = cap
+    for idx, chunk in enumerate(chunks):
+        chunks_left = len(chunks) - idx
+        chunk_budget = max(1, (remaining_budget + chunks_left - 1) // chunks_left)
+        chunk_found = 0
+        for start, end in iter_placements(ctx, orientation, chunk):
+            key = (start, end)
+            if key in seen:
+                continue
+            seen.add(key)
 
-        evaluate_thermo(primer, ctx, structure=False)
-        ok, reason = check_tm(primer, ctx)
-        if not ok:
-            result.rejections[reason] = result.rejections.get(reason, 0) + 1
-            continue
+            footprint_seq = ctx.seq[start:end]
+            seq = footprint_seq if orientation == "F" else revcomp(footprint_seq)
+            primer = Primer(seq=seq, start=start, end=end, orientation=orientation)
 
-        probe = (
-            primer.seq
-            if not primer.ambiguous
-            else "".join(b if b in DNA_BASES else "A" for b in primer.seq)
-        )
-        primer.hairpin_dg = ctx.backend.hairpin(probe).dg
-        primer.self_dimer_dg = ctx.backend.self_dimer(probe).dg
-        primer.end_stability = ctx.backend.end_stability(probe)
-        ok, reason = check_structure(primer, ctx)
-        if not ok:
-            result.rejections[reason] = result.rejections.get(reason, 0) + 1
-            continue
+            evaluate_composition(primer, ctx)
+            ok, reason = check_composition(primer, ctx)
+            if not ok:
+                result.rejections[reason] = result.rejections.get(reason, 0) + 1
+                continue
 
-        if score:
-            score_primer(primer, ctx)
-        result.primers.append(primer)
-        if len(result.primers) >= ctx.params.max_candidates_per_side:
-            result.truncated = True
+            evaluate_thermo(primer, ctx, structure=False)
+            ok, reason = check_tm(primer, ctx)
+            if not ok:
+                result.rejections[reason] = result.rejections.get(reason, 0) + 1
+                continue
+
+            probe = (
+                primer.seq
+                if not primer.ambiguous
+                else "".join(b if b in DNA_BASES else "A" for b in primer.seq)
+            )
+            primer.hairpin_dg = ctx.backend.hairpin(probe).dg
+            primer.self_dimer_dg = ctx.backend.self_dimer(probe).dg
+            primer.end_stability = ctx.backend.end_stability(probe)
+            ok, reason = check_structure(primer, ctx)
+            if not ok:
+                result.rejections[reason] = result.rejections.get(reason, 0) + 1
+                continue
+
+            if score:
+                score_primer(primer, ctx)
+            result.primers.append(primer)
+            chunk_found += 1
+            remaining_budget -= 1
+            if chunk_found >= chunk_budget or remaining_budget <= 0:
+                result.truncated = True
+                break
+        if remaining_budget <= 0:
             break
+
     result.primers.sort(key=lambda pr: pr.penalty)
     return result
