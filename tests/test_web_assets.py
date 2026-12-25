@@ -152,6 +152,14 @@ class TestIndexHtml:
             r'<a\b[^>]*href="#genotype"[^>]*id="brand-home"', html
         ), "brand logo should be a clickable link to #genotype home"
 
+    def test_primer_and_product_size_in_main_panel(self, html):
+        assert 'id="size-card"' in html
+        for key in (
+            "min_length", "opt_length", "max_length",
+            "min_product_size", "opt_product_size", "max_product_size",
+        ):
+            assert f'data-tunable="{key}"' in html, f"{key} should be visible in #size-card"
+
     def test_the_cut_site_inputs_are_gone(self, html):
         """They would send payload keys the backend no longer reads."""
         for stale in ('id="g-proto"', 'id="g-cut"', 'id="g-nuclease"', 'id="g-protected"',
